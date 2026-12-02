@@ -187,7 +187,7 @@ export class DiscoveryService {
        ), humans AS (
          SELECT p.profile_id, p.region_key, p.demo_slot, p.source_type,
                 p.nickname, p.initials, p.intention, p.seeks, p.offers, p.gender, p.verified,
-                p.photo_id, p.instagram_handle, p.status_key, p.bio_key,
+                p.photo_id, p.instagram_handle, p.status_key, p.bio_key, p.photo_url,
                 p.status_text, p.bio_text,
                 pos.point
            FROM profiles p
@@ -242,7 +242,7 @@ export class DiscoveryService {
        )
        SELECT r.profile_id, r.region_key, r.demo_slot, r.source_type,
               r.nickname, r.initials, r.intention, r.seeks, r.offers, r.gender, r.verified,
-              r.status_text, r.bio_text,
+              r.photo_url, r.status_text, r.bio_text,
               -- Toda fila existe porque hay una presencia viva del perfil: lo
               -- visible está online por construcción.
               true AS online,

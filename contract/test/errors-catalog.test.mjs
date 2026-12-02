@@ -35,7 +35,7 @@ const RESERVED = errorCode?.['x-reserved'] ?? {};
 const PROBLEM_FIELDS = ['code', 'detail', 'requestId', 'status', 'title', 'type'];
 
 /** Códigos congelados en el contrato S1–S5. v0.5 suma PROFILE_REQUIRED (403). */
-const EXPECTED_ENUM_SIZE = 23;
+const EXPECTED_ENUM_SIZE = 24;
 
 /** Códigos reservados: existen para una operation que todavía no está en `paths/`. */
 const EXPECTED_RESERVED = [];

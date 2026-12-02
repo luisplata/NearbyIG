@@ -58,8 +58,8 @@ const FILES = walk(SRC).map((absolute) => ({
 const GEOLOCATION_MODULES = ['live/geolocation.ts', 'live/requestPoint.native.ts'];
 /** Único adapter nativo: si otro módulo importa `expo-location`, se rompió el seam. */
 const NATIVE_ADAPTER = 'live/requestPoint.native.ts';
-/** Único módulo autorizado a tocar storage: guarda la base de la API, no el punto. */
-const STORAGE_MODULE = 'live/config.ts';
+/** Módulos autorizados a tocar storage: base de API y sesión; nunca el punto. */
+const STORAGE_MODULES = ['live/config.ts', 'live/sessionStore.ts'];
 /** Módulos donde se configuran URLs absolutas de verdad (mapa y override). */
 const URL_MODULES = [
   'map/basemap.ts',
@@ -100,19 +100,21 @@ describe('privacidad de la ubicación', () => {
     }
   });
 
-  it('el punto no se guarda: storage sólo para la base de la API', () => {
+  it('el punto no se guarda: storage sólo para la API y la sesión', () => {
     const offenders = FILES.filter((file) =>
       /document\.cookie|localStorage|sessionStorage|indexedDB/i.test(file.text),
     )
       .map((file) => file.path)
-      .filter((path) => path !== STORAGE_MODULE);
+      .filter((path) => !STORAGE_MODULES.includes(path));
     expect(offenders).toEqual([]);
 
-    // El módulo que escribe en storage no puede nombrar una coordenada: así no
-    // hay forma de que un punto termine persistido en el navegador.
-    const storage = FILES.find((file) => file.path === STORAGE_MODULE);
-    expect(storage).toBeDefined();
-    expect(storage?.text ?? '').not.toMatch(/\blat(itude)?\b|\blng\b/i);
+    // Los módulos que escriben en storage no pueden nombrar una coordenada: así
+    // no hay forma de que un punto termine persistido en el navegador.
+    for (const path of STORAGE_MODULES) {
+      const storage = FILES.find((file) => file.path === path);
+      expect(storage, path).toBeDefined();
+      expect(storage?.text ?? '', path).not.toMatch(/\blat(itude)?\b|\blng\b/i);
+    }
   });
 
   it('el centro de demo se declara una sola vez y es del build', () => {

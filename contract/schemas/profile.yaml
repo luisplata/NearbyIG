@@ -157,6 +157,13 @@ ProfileSummary:
         resuelve por este id: no hay objeto `avatar` en el contrato.
       examples:
         - ph01
+    photoUrl:
+      type: string
+      format: uri
+      description: |
+        Foto real de una cuenta (hoy, la de Google). Si viene, gana sobre el
+        avatar procedural de `photoId`; el cliente cae al fallback si la imagen
+        no carga. No se sirve desde el bundle: es una URL absoluta.
     instagramHandle:
       type: string
       minLength: 1
@@ -298,6 +305,10 @@ SelfProfile:
       type: string
       minLength: 1
       description: Id de la foto propia en el bundle de la demo.
+    photoUrl:
+      type: string
+      format: uri
+      description: Foto real de la cuenta; gana sobre el avatar procedural.
     instagramHandle:
       type: string
       minLength: 1

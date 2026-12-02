@@ -42,6 +42,8 @@ export type UiProfile = {
   distanceM: number;
   bearingDeg: number;
   photoId: string;
+  /** Foto real de una cuenta; si falta se usa el avatar procedural. */
+  photoUrl?: string;
   instagramHandle: string;
   statusKey: string;
   bioKey: string;

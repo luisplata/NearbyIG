@@ -42,6 +42,8 @@ export type LiveProfileRow = {
   distanceM: number;
   bearingDeg: number;
   photoId: string;
+  /** Foto real de una cuenta (Google); gana sobre el avatar procedural. */
+  photoUrl?: string;
   instagramHandle: string;
   statusKey: string;
   bioKey: string;

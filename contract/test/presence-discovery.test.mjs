@@ -296,7 +296,7 @@ test('las operations declaran su sprint y los errores que las cierran', () => {
   assert.equal(clearPresence['x-implementation-sprint'], 2);
   assert.equal(discovery['x-implementation-sprint'], 3);
 
-  assert.deepEqual(Object.keys(updatePresence.responses).sort(), ['200', '401', '404', '422', '429', '500']);
+  assert.deepEqual(Object.keys(updatePresence.responses).sort(), ['200', '401', '403', '404', '422', '429', '500']);
   assert.deepEqual(Object.keys(clearPresence.responses).sort(), ['204', '401', '409']);
   assert.deepEqual(Object.keys(discovery.responses).sort(), ['200', '401', '429', '500', '501']);
   assert.equal(clearPresence.responses['204'].content, undefined, 'un 204 no lleva body');
@@ -316,6 +316,7 @@ test('las operations declaran su sprint y los errores que las cierran', () => {
     [...declared].sort(),
     [
       'INTERNAL',
+      'LOCATION_REQUIRED',
       'NOT_IMPLEMENTED',
       'PRESENCE_STALE',
       'PROFILE_NOT_FOUND',

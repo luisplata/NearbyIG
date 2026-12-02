@@ -40,6 +40,7 @@ import {
 } from './controller';
 import type { ProfileUpdate } from './api';
 import { requestPoint } from './requestPoint';
+import { clearSession, loadSession } from './sessionStore';
 import { toBlockRows, type BlockRow } from './safety';
 import { toMatchRows, type MatchRow } from './chat';
 import { toNotificationRows, type NotificationRow } from './notifications';
@@ -83,6 +84,10 @@ export type LiveBinding = {
   loginWithGoogle: (idToken: string) => Promise<LoginResult>;
   /** `PATCH /me`: onboarding/edición del perfil propio. */
   updateMe: (patch: ProfileUpdate) => Promise<LiveActionResult>;
+  /** Cierra la sesión de cuenta y borra el storage local. */
+  logout: () => Promise<void>;
+  /** `DELETE /me`: elimina la cuenta y deja la UI sin sesión. */
+  deleteAccount: () => Promise<LiveActionResult>;
   /** Abre (o reintenta abrir) la sesión con la zona ya elegida. */
   enable: () => Promise<void>;
   /** El gesto "Usar mi ubicación": un solo pedido, sin seguimiento. */
@@ -262,14 +267,23 @@ export function LiveProvider({
   }, [controller]);
 
   useEffect(() => {
+    if (!autoStart || settings === null) {
+      return;
+    }
+    // Una cuenta persistida se restaura antes de decidir el login. La demo por
+    // slots no se persiste: su sesión es efímera.
+    const stored = loadSession();
+    if (stored !== null) {
+      void controller.resume(stored);
+      return;
+    }
     // Con Google configurado la sesión no arranca sola: el login decide si hay
-    // cuenta o si el usuario entra como demo. Sin esa config, el arranque es el
-    // de siempre.
-    if (!autoStart || settings === null || authRequired) {
+    // cuenta o si el usuario entra como demo.
+    if (authRequired) {
       return;
     }
     void enable();
-  }, [autoStart, enable, settings, authRequired]);
+  }, [autoStart, enable, settings, authRequired, controller]);
 
   useEffect(() => {
     return () => {
@@ -436,6 +450,11 @@ export function LiveProvider({
         googleClientId,
         loginWithGoogle: (idToken) => controller.loginWithGoogle(idToken),
         updateMe: (patch) => controller.updateMe(patch),
+        logout: async () => {
+          clearSession();
+          await controller.stop();
+        },
+        deleteAccount: () => controller.deleteAccount(),
         requestLocation,
         chooseZone,
         openZoneSheet,

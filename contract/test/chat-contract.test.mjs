@@ -160,6 +160,7 @@ test('GET /me responde SelfProfile, el schema declarado en S0', () => {
     'nickname',
     'offers',
     'photoId',
+    'photoUrl',
     'profileId',
     'regionKey',
     'seeks',

@@ -45,6 +45,19 @@ export const liveCopy = {
   useMyLocation: 'Usar mi ubicación',
   geolocationOutside: 'Estás fuera de la zona demo: el mapa y las distancias son de la zona demo.',
 
+  // Gate de ubicación para cuentas reales. La demo conserva su selector de zona.
+  locationTitle: 'Necesitamos tu ubicación',
+  locationLead:
+    'NearBy usa tu ubicación sólo mientras usás la app, para mostrar gente cerca. No se guarda ni se comparte.',
+  locationRequired: 'Tu cuenta usa ubicación real. El modo de zona demo es sólo para la demo.',
+  locationCta: 'Usar mi ubicación',
+  locationRetry: 'Reintentar',
+  locationSettings: 'Abrir ajustes',
+  locationLogout: 'Cerrar sesión',
+  locationOutside: 'NearBy todavía no está disponible en tu zona.',
+  locationUnsupported: 'Este dispositivo o navegador no entrega la ubicación.',
+  locationInsecure: 'La app tiene que estar en HTTPS para pedir la ubicación.',
+
   // Sheet de zona: la puerta de entrada cuando no hay ubicación utilizable.
   zoneTitle: 'Zona de la demo',
   zoneLead: 'No pudimos usar tu ubicación. Elegí una zona para la demo.',

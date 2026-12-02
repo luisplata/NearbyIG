@@ -3,7 +3,7 @@
  *
  * Source: contract/openapi.yaml
  * Generator: openapi-typescript 7.13.0 (pinned exact in package.json)
- * Contract: x-contract-id 55467b9d0ddf
+ * Contract: x-contract-id a8cec926159f
  *
  * Type-only client: no runtime code and no imports. Regenerate with
  * `npm run contract:generate`. The drift gate is `npm run contract:generate:check`.
@@ -306,6 +306,10 @@ export interface paths {
          *
          *     `demoZoneKey` de otra región es 422 `ZONE_UNKNOWN`: para el cliente esa zona
          *     no es una opción de esta sesión.
+         *
+         *     **`demoZoneKey` es sólo para sesiones demo.** Una cuenta real tiene que
+         *     mandar `point`; si manda una zona demo, responde 403 `LOCATION_REQUIRED`.
+         *     No hay fallback silencioso a una ubicación inventada.
          */
         put: operations["updatePresence"];
         post?: never;
@@ -645,7 +649,18 @@ export interface paths {
         get: operations["getSelfProfile"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Elimina la cuenta y el perfil de la propia sesión
+         * @description Borra la cuenta real y su perfil. Revoca todas las sesiones de la cuenta,
+         *     saca el perfil de discovery y elimina la fila de `profiles` y `accounts`
+         *     en una transacción. Es la operación que respalda "Eliminar mi cuenta" de
+         *     la política de privacidad y de Play.
+         *
+         *     **Una sesión demo no tiene cuenta.** Un perfil de catálogo no se borra
+         *     desde acá: el cliente demo usa `POST /demo/reset/self`. La respuesta es
+         *     `404 PROFILE_NOT_FOUND` (no hay cuenta que borrar).
+         */
+        delete: operations["deleteSelfAccount"];
         options?: never;
         head?: never;
         /**
@@ -973,7 +988,7 @@ export interface components {
             senderProfileId: string;
         };
         /**
-         * @description Motivo del error, cerrado a estos 23 valores. `code` es el discriminante
+         * @description Motivo del error, cerrado a estos 24 valores. `code` es el discriminante
          *     estable: el cliente decide con él, nunca con `title` ni con `detail` (esos
          *     son texto para humanos, traducible y variable).
          *
@@ -982,7 +997,7 @@ export interface components {
          *     corresponde cada uno— vive en la spec del change.
          * @enum {string}
          */
-        ErrorCode: "UNAUTHENTICATED" | "TICKET_EXPIRED" | "TICKET_REUSED" | "REGION_MISMATCH" | "CHAT_BLOCKED" | "PING_FORBIDDEN" | "PROFILE_REQUIRED" | "PROFILE_NOT_FOUND" | "MATCH_NOT_FOUND" | "PING_NOT_FOUND" | "PROFILE_IN_USE" | "PRESENCE_STALE" | "PING_DUPLICATE" | "PING_RESOLVED" | "MATCH_CLOSED" | "CURSOR_EXPIRED" | "PING_EXPIRED" | "RATE_LIMITED" | "REGION_UNAVAILABLE" | "ZONE_UNKNOWN" | "VALIDATION_FAILED" | "INTERNAL" | "NOT_IMPLEMENTED";
+        ErrorCode: "UNAUTHENTICATED" | "TICKET_EXPIRED" | "TICKET_REUSED" | "REGION_MISMATCH" | "CHAT_BLOCKED" | "PING_FORBIDDEN" | "PROFILE_REQUIRED" | "LOCATION_REQUIRED" | "PROFILE_NOT_FOUND" | "MATCH_NOT_FOUND" | "PING_NOT_FOUND" | "PROFILE_IN_USE" | "PRESENCE_STALE" | "PING_DUPLICATE" | "PING_RESOLVED" | "MATCH_CLOSED" | "CURSOR_EXPIRED" | "PING_EXPIRED" | "RATE_LIMITED" | "REGION_UNAVAILABLE" | "ZONE_UNKNOWN" | "VALIDATION_FAILED" | "INTERNAL" | "NOT_IMPLEMENTED";
         /**
          * @description Cuerpo único de error, RFC 9457 (`application/problem+json`). Toda respuesta
          *     4xx/5xx del contrato devuelve exactamente esto: un shape cerrado, sin campos
@@ -1228,6 +1243,13 @@ export interface components {
              */
             photoId: string;
             /**
+             * Format: uri
+             * @description Foto real de una cuenta (hoy, la de Google). Si viene, gana sobre el
+             *     avatar procedural de `photoId`; el cliente cae al fallback si la imagen
+             *     no carga. No se sirve desde el bundle: es una URL absoluta.
+             */
+            photoUrl?: string;
+            /**
              * @description Handle de Instagram de la demo, sin `@`. Sólo se revela tras el match.
              * @example vale.works
              */
@@ -1280,6 +1302,11 @@ export interface components {
             gender: components["schemas"]["Gender"];
             /** @description Id de la foto propia en el bundle de la demo. */
             photoId: string;
+            /**
+             * Format: uri
+             * @description Foto real de la cuenta; gana sobre el avatar procedural.
+             */
+            photoUrl?: string;
             /** @description Handle de Instagram propio, sin `@`. */
             instagramHandle: string;
             /** @description Clave de copy del estado propio. */
@@ -3028,6 +3055,18 @@ export interface operations {
                 };
             };
             401: components["responses"]["responses-Unauthorized"];
+            /**
+             * @description La sesión es una cuenta real y mandó `demoZoneKey`. Una cuenta sólo
+             *     puede registrar presencia con `point` (GPS foreground).
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             404: components["responses"]["responses-ProfileNotFound"];
             422: components["responses"]["responses-PresenceUnprocessable"];
             429: components["responses"]["responses-RateLimited"];
@@ -3348,6 +3387,27 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SelfProfile"];
                 };
+            };
+            401: components["responses"]["responses-Unauthorized"];
+            404: components["responses"]["responses-ProfileNotFound"];
+            500: components["responses"]["responses-Internal"];
+        };
+    };
+    deleteSelfAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cuenta y perfil eliminados. Sin body. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             401: components["responses"]["responses-Unauthorized"];
             404: components["responses"]["responses-ProfileNotFound"];

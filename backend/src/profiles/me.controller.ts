@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Header, Patch, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Header, HttpCode, Patch, UseGuards } from '@nestjs/common';
 import { CurrentSession } from '../auth/current-session.decorator';
 import { DemoSessionGuard } from '../auth/demo-session.guard';
 import type { AuthContext } from '../auth/session.types';
@@ -47,6 +47,14 @@ export class MeController {
   @Header('cache-control', 'no-store')
   async me(@CurrentSession() session: AuthContext): Promise<SelfProfile> {
     return this.requireSelf(session);
+  }
+
+  @Delete()
+  @HttpCode(204)
+  @Header('cache-control', 'no-store')
+  async remove(@CurrentSession() session: AuthContext): Promise<void> {
+    const deleted = await this.profiles.deleteAccount(session.regionKey, session.profileId);
+    if (!deleted) throw profileNotFound();
   }
 
   @Patch()

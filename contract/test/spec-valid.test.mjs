@@ -53,6 +53,7 @@ const EXPECTED_OPERATIONS = [
   'POST /matches/{matchId}/read',
   'GET /me',
   'PATCH /me',
+  'DELETE /me',
   'GET /blocks',
   'POST /blocks',
   'DELETE /blocks/{profileId}',

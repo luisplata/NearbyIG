@@ -46,6 +46,10 @@ presence:
 
       `demoZoneKey` de otra región es 422 `ZONE_UNKNOWN`: para el cliente esa zona
       no es una opción de esta sesión.
+
+      **`demoZoneKey` es sólo para sesiones demo.** Una cuenta real tiene que
+      mandar `point`; si manda una zona demo, responde 403 `LOCATION_REQUIRED`.
+      No hay fallback silencioso a una ubicación inventada.
     tags:
       - presence
     requestBody:
@@ -65,6 +69,15 @@ presence:
               $ref: '../schemas/presence.yaml#/PresenceState'
       '401':
         $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '403':
+        description: |
+          La sesión es una cuenta real y mandó `demoZoneKey`. Una cuenta sólo
+          puede registrar presencia con `point` (GPS foreground).
+        x-error-code: LOCATION_REQUIRED
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../schemas/errors.yaml#/Problem'
       '404':
         $ref: '../openapi.yaml#/components/responses/ProfileNotFound'
       '422':

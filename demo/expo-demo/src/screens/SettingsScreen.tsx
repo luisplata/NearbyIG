@@ -18,6 +18,7 @@ import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
 import { Icon, type IconName } from '../components/Icon';
 import { IntentionChips } from '../components/IntentionChips';
+import { OnboardingScreen } from '../components/OnboardingScreen';
 import { PressableRow } from '../components/PressableRow';
 import { ToggleRow } from '../components/ToggleRow';
 
@@ -44,7 +45,15 @@ export function SettingsScreen() {
   const [confirmReset, setConfirmReset] = useState(false);
   const [resetBusy, setResetBusy] = useState(false);
   const [resetError, setResetError] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [accountBusy, setAccountBusy] = useState(false);
+  const [accountError, setAccountError] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const liveMode = state.source === 'live' && live.enabled && live.state.session !== null;
+  const isAccount =
+    live.state.session !== null &&
+    live.state.session.demoSlot === null &&
+    live.state.session.sourceType === 'human';
   const selfView = state.source === 'live' ? toSelfView(live.state.self) : null;
   const self = fixtures.self;
   const nickname = selfView?.nickname ?? self.nickname;
@@ -78,10 +87,73 @@ export function SettingsScreen() {
     dispatch({ type: 'CLOSE_OVERLAY' });
   };
 
+  const saveProfile = (patch: Parameters<typeof live.updateMe>[0]): void => {
+    setAccountBusy(true);
+    setAccountError(null);
+    void live.updateMe(patch).then((result) => {
+      setAccountBusy(false);
+      if (result.ok) {
+        setEditing(false);
+        return;
+      }
+      setAccountError(
+        result.code === 'VALIDATION_FAILED'
+          ? 'Revisá los datos: hay algo que el servidor no aceptó.'
+          : 'No pudimos guardar tu perfil. Probá de nuevo.',
+      );
+    });
+  };
+
+  const deleteAccount = (): void => {
+    setAccountBusy(true);
+    setAccountError(null);
+    void live.deleteAccount().then((result) => {
+      setAccountBusy(false);
+      if (!result.ok) {
+        setAccountError('No pudimos eliminar tu cuenta. Probá de nuevo.');
+        return;
+      }
+      setConfirmDelete(false);
+      dispatch({ type: 'CLOSE_OVERLAY' });
+    });
+  };
+
+  const logout = (): void => {
+    setAccountBusy(true);
+    void live.logout().finally(() => {
+      setAccountBusy(false);
+      dispatch({ type: 'CLOSE_OVERLAY' });
+    });
+  };
+
+  if (editing && selfView !== null) {
+    return (
+      <OnboardingScreen
+        mode="edit"
+        initial={{
+          nickname: selfView.nickname,
+          statusText: selfView.statusText,
+          bioText: selfView.bioText,
+          gender: selfView.gender,
+          seeks: [...selfView.seeks],
+          offers: [...selfView.offers],
+          instagramHandle: selfView.instagramHandle,
+        }}
+        busy={accountBusy}
+        error={accountError}
+        onCancel={() => {
+          setEditing(false);
+          setAccountError(null);
+        }}
+        onSubmit={saveProfile}
+      />
+    );
+  }
+
   return (
     <ScrollView contentContainerStyle={styles.content}>
       <View style={styles.profileRow}>
-        <Avatar photoId={photoId} size={64} renderState="clear" />
+        <Avatar photoId={photoId} photoUrl={selfView?.photoUrl} size={64} renderState="clear" />
         <View style={styles.profileText}>
           <Text style={text.title}>{nickname}</Text>
           <Text style={[text.small, { color: colors.muted }]}>
@@ -93,6 +165,18 @@ export function SettingsScreen() {
           </View>
         </View>
       </View>
+
+      {isAccount ? (
+        <Button
+          label="Editar perfil"
+          variant="outline"
+          fullWidth
+          onPress={() => {
+            setAccountError(null);
+            setEditing(true);
+          }}
+        />
+      ) : null}
 
       {state.source === 'live' && live.state.selfSource !== 'me' ? (
         <Text style={[text.small, styles.fallbackNote]}>
@@ -225,6 +309,59 @@ export function SettingsScreen() {
             <Text style={[text.small, styles.error]}>
               {safetyText('resetSelfError', { code: resetError })}
             </Text>
+          )}
+        </View>
+      ) : null}
+
+      {isAccount ? (
+        <View style={styles.reset}>
+          <Text style={[text.small, styles.resetHint]}>
+            Tu cuenta es real: la sesión y el perfil se guardan en el servidor.
+          </Text>
+          <Button
+            label="Cerrar sesión"
+            variant="outline"
+            fullWidth
+            disabled={accountBusy}
+            onPress={logout}
+          />
+          {confirmDelete ? (
+            <>
+              <Text style={[text.small, styles.resetHint]}>
+                ¿Eliminar tu cuenta y tu perfil? Esta acción no se puede deshacer.
+              </Text>
+              <View style={styles.confirmRow}>
+                <View style={styles.action}>
+                  <Button
+                    label="Eliminar"
+                    variant="danger"
+                    fullWidth
+                    disabled={accountBusy}
+                    onPress={deleteAccount}
+                  />
+                </View>
+                <View style={styles.action}>
+                  <Button
+                    label={liveText('cancel')}
+                    variant="outline"
+                    fullWidth
+                    disabled={accountBusy}
+                    onPress={() => setConfirmDelete(false)}
+                  />
+                </View>
+              </View>
+            </>
+          ) : (
+            <Button
+              label="Eliminar mi cuenta"
+              variant="danger"
+              fullWidth
+              disabled={accountBusy}
+              onPress={() => setConfirmDelete(true)}
+            />
+          )}
+          {accountError === null ? null : (
+            <Text style={[text.small, styles.error]}>{accountError}</Text>
           )}
         </View>
       ) : null}

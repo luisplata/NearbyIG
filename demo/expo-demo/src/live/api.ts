@@ -168,6 +168,8 @@ export type LiveApi = {
   me(): Promise<LiveProfileRow | null>;
   /** `PATCH /me`: edita el perfil propio y devuelve la fila actualizada. */
   updateMe(patch: ProfileUpdate): Promise<LiveProfileRow>;
+  /** `DELETE /me`: borra cuenta y perfil. Sólo una sesión de cuenta. */
+  deleteMe(): Promise<void>;
   createPing(targetProfileId: string): Promise<LivePing>;
   listPings(box: PingBox): Promise<LivePingItem[]>;
   acceptPing(pingId: string): Promise<LiveMatch>;
@@ -299,6 +301,7 @@ function readProfileRow(payload: unknown): LiveProfileRow | null {
     distanceM: readNumber(record, 'distanceM'),
     bearingDeg: readNumber(record, 'bearingDeg'),
     photoId: readString(record, 'photoId'),
+    ...(readString(record, 'photoUrl') === '' ? {} : { photoUrl: readString(record, 'photoUrl') }),
     instagramHandle: readString(record, 'instagramHandle'),
     statusKey: readString(record, 'statusKey'),
     bioKey: readString(record, 'bioKey'),
@@ -788,6 +791,9 @@ export function createLiveApi({ baseUrl, fetchImpl }: CreateLiveApiOptions): Liv
       const row = readMe(response.payload);
       if (row === null) throw new Error('/me devolvió un perfil inválido');
       return row;
+    },
+    deleteMe: async () => {
+      await request('/me', { method: 'DELETE' });
     },
     me: async () => {
       try {

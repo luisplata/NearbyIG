@@ -30,6 +30,7 @@ export interface ProfileRow {
   instagram_handle: string;
   status_key: string;
   bio_key: string;
+  photo_url: string | null;
   status_text: string | null;
   bio_text: string | null;
 }
@@ -55,6 +56,7 @@ export interface ProfileSummary {
   readonly instagramHandle: string;
   readonly statusKey: string;
   readonly bioKey: string;
+  readonly photoUrl?: string;
   readonly statusText?: string;
   readonly bioText?: string;
 }
@@ -81,6 +83,7 @@ export interface SelfProfile {
   readonly photoId: string;
   readonly instagramHandle: string;
   readonly statusKey: string;
+  readonly photoUrl?: string;
   readonly statusText?: string;
   readonly bioText?: string;
 }
@@ -100,6 +103,7 @@ interface SelfProfileRow {
   photo_id: string;
   instagram_handle: string;
   status_key: string;
+  photo_url: string | null;
   status_text: string | null;
   bio_text: string | null;
 }
@@ -136,6 +140,7 @@ export function toProfileSummary(row: ProfileRow): ProfileSummary {
     instagramHandle: row.instagram_handle,
     statusKey: row.status_key,
     bioKey: row.bio_key,
+    ...(row.photo_url === null ? {} : { photoUrl: row.photo_url }),
     ...(row.status_text === null ? {} : { statusText: row.status_text }),
     ...(row.bio_text === null ? {} : { bioText: row.bio_text }),
   };
@@ -151,7 +156,7 @@ export class ProfilesService {
     const { rows } = await this.pool.query<ProfileRow>(
       `SELECT p.profile_id, p.region_key, p.demo_slot, p.source_type, p.nickname, p.initials,
               p.intention, p.seeks, p.offers, p.gender, p.verified, p.online, p.distance_m, p.bearing_deg,
-              p.photo_id, p.instagram_handle, p.status_key, p.bio_key,
+              p.photo_id, p.instagram_handle, p.status_key, p.bio_key, p.photo_url,
               p.status_text, p.bio_text,
               -- inUse del contrato v0.2: la misma condicion que hace que un
               -- claim sobre este slot reciba 409. El índice único parcial
@@ -189,7 +194,7 @@ export class ProfilesService {
     const { rows } = await this.pool.query<SelfProfileRow>(
       `SELECT p.profile_id, p.region_key, p.demo_slot, p.source_type, p.nickname,
               p.initials, p.intention, p.seeks, p.offers, p.gender,
-              p.photo_id, p.instagram_handle, p.status_key, p.status_text, p.bio_text
+              p.photo_id, p.instagram_handle, p.status_key, p.photo_url, p.status_text, p.bio_text
          FROM profiles p
         WHERE p.region_key = $1
           AND p.profile_id = $2`,
@@ -211,9 +216,51 @@ export class ProfilesService {
       photoId: row.photo_id,
       instagramHandle: row.instagram_handle,
       statusKey: row.status_key,
+      ...(row.photo_url === null ? {} : { photoUrl: row.photo_url }),
       ...(row.status_text === null ? {} : { statusText: row.status_text }),
       ...(row.bio_text === null ? {} : { bioText: row.bio_text }),
     };
+  }
+
+  /**
+   * `DELETE /me`: borra la cuenta y su perfil. Devuelve `false` cuando la
+   * sesión no tiene cuenta (demo/invitado): no hay nada que borrar.
+   *
+   * Revoca las sesiones antes de borrar para que un token en vuelo no siga
+   * sirviendo; el perfil desaparece de discovery porque la fila ya no existe.
+   */
+  async deleteAccount(regionKey: string, profileId: string): Promise<boolean> {
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      const { rows } = await client.query<{ account_id: string | null }>(
+        `SELECT account_id
+           FROM profiles
+          WHERE region_key = $1 AND profile_id = $2
+          FOR UPDATE`,
+        [regionKey, profileId],
+      );
+      const accountId = rows[0]?.account_id ?? null;
+      if (accountId === null) {
+        await client.query('ROLLBACK');
+        return false;
+      }
+      await client.query(
+        `UPDATE sessions
+            SET revoked_at = now()
+          WHERE account_id = $1 AND revoked_at IS NULL`,
+        [accountId],
+      );
+      await client.query('DELETE FROM profiles WHERE account_id = $1', [accountId]);
+      await client.query('DELETE FROM accounts WHERE account_id = $1', [accountId]);
+      await client.query('COMMIT');
+      return true;
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
   }
 
   /**

@@ -1,0 +1,156 @@
+import { useState } from 'react';
+import { Image, Linking, Platform, StyleSheet, Text, View } from 'react-native';
+
+import { liveText } from '../live/liveCopy';
+import type { ZonePromptCause } from '../live/types';
+import { colors, fontFamily, fontSize, radii, space } from '../theme/theme';
+
+import { Button } from './Button';
+
+/**
+ * Puerta de ubicación para cuentas reales.
+ *
+ * La demo por slots conserva su selector de zona; una cuenta no: sin GPS no hay
+ * radar, y el server rechaza `demoZoneKey` para sesiones con cuenta. El copy
+ * explica el motivo concreto (permiso bloqueado, timeout, fuera de zona) porque
+ * un "no hay ubicación" genérico no dice qué destrabar.
+ */
+export function LocationGate({
+  reason,
+  onRequest,
+  onLogout,
+}: {
+  reason: ZonePromptCause | null;
+  onRequest: () => Promise<void>;
+  onLogout: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const run = (): void => {
+    if (busy) return;
+    setBusy(true);
+    void onRequest().finally(() => setBusy(false));
+  };
+
+  const canOpenSettings = Platform.OS !== 'web' && (reason === 'denied' || reason === 'insecure');
+
+  return (
+    <View style={styles.root}>
+      <View style={styles.card}>
+        <Image
+          source={require('../../assets/brand/wordmark.png')}
+          style={styles.wordmark}
+          resizeMode="contain"
+          accessible
+          accessibilityLabel="NearBy"
+        />
+        <Text style={styles.title}>{liveText('locationTitle')}</Text>
+        <Text style={styles.lead}>{liveText('locationLead')}</Text>
+        <Text style={styles.required}>{liveText('locationRequired')}</Text>
+
+        <Text style={styles.reason}>{reasonText(reason)}</Text>
+        {reason === 'denied' || reason === 'insecure' ? (
+          <Text style={styles.hint}>{liveText('unblockHint')}</Text>
+        ) : null}
+
+        <View style={styles.actions}>
+          <Button
+            label={busy ? '…' : reason === null || reason === 'initial' ? liveText('locationCta') : liveText('locationRetry')}
+            onPress={run}
+            disabled={busy}
+            fullWidth
+          />
+          {canOpenSettings ? (
+            <Button
+              label={liveText('locationSettings')}
+              variant="outline"
+              fullWidth
+              onPress={() => void Linking.openSettings()}
+            />
+          ) : null}
+          <Button label={liveText('locationLogout')} variant="ghost" fullWidth onPress={onLogout} />
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function reasonText(reason: ZonePromptCause | null): string {
+  switch (reason) {
+    case 'denied':
+      return liveText('causeDenied');
+    case 'unavailable':
+      return liveText('causeUnavailable');
+    case 'timeout':
+      return liveText('causeTimeout');
+    case 'unsupported':
+      return liveText('locationUnsupported');
+    case 'insecure':
+      return liveText('locationInsecure');
+    case 'outside-zone':
+      return liveText('locationOutside');
+    default:
+      return liveText('locationLead');
+  }
+}
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: space[4],
+    backgroundColor: colors.bg,
+  },
+  card: {
+    width: '100%',
+    maxWidth: 380,
+    alignItems: 'center',
+    gap: space[2],
+    padding: space[4],
+    borderRadius: radii[2],
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  wordmark: {
+    width: 140,
+    height: 52,
+  },
+  title: {
+    fontFamily: fontFamily.semibold,
+    fontSize: fontSize[4],
+    color: colors.text,
+    textAlign: 'center',
+    marginTop: space[1],
+  },
+  lead: {
+    fontFamily: fontFamily.regular,
+    fontSize: fontSize[1],
+    lineHeight: fontSize[1] * 1.5,
+    color: colors.muted,
+    textAlign: 'center',
+  },
+  required: {
+    fontFamily: fontFamily.semibold,
+    fontSize: fontSize[0],
+    color: colors.accent,
+    textAlign: 'center',
+  },
+  reason: {
+    fontFamily: fontFamily.regular,
+    fontSize: fontSize[0],
+    color: colors.text,
+    textAlign: 'center',
+  },
+  hint: {
+    fontFamily: fontFamily.regular,
+    fontSize: fontSize[0],
+    color: colors.muted,
+    textAlign: 'center',
+  },
+  actions: {
+    width: '100%',
+    gap: space[1],
+    marginTop: space[2],
+  },
+});
