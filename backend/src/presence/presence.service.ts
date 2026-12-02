@@ -160,15 +160,31 @@ export class PresenceService {
       );
     }
 
+    /**
+     * Una cuenta se crea en una región por defecto (`mx`) y su GPS puede caer
+     * en la otra. A diferencia de la demo, la cuenta **se muda**: se mueven su
+     * perfil y su sesión a la región del punto, no se abre un slot nuevo ni se
+     * inventa una zona. La demo conserva la regla vieja (cambiar de región =
+     * sesión nueva) porque su identidad es el slot.
+     */
+    let auth = session;
+    if (update.kind === 'point' && session.accountId != null) {
+      const regionKey = await this.regionForPoint(update.lat, update.lng);
+      if (regionKey !== null && regionKey !== session.regionKey) {
+        await this.moveAccountRegion(session, regionKey);
+        auth = { ...session, regionKey };
+      }
+    }
+
     // `404 PROFILE_NOT_FOUND` del contrato: la sesión es válida pero su perfil
     // ya no está en el catálogo (se regeneró el seed debajo). Un invitado no
     // está en `profiles` por diseño, así que el chequeo no lo alcanza.
-    await this.assertProfileInCatalog(session);
+    await this.assertProfileInCatalog(auth);
 
     const zoneKey =
       update.kind === 'zone'
-        ? await this.requireZone(session.regionKey, update.demoZoneKey)
-        : await this.deriveZone(session.regionKey, update.lat, update.lng);
+        ? await this.requireZone(auth.regionKey, update.demoZoneKey)
+        : await this.deriveZone(auth.regionKey, update.lat, update.lng);
 
     const lng = update.kind === 'point' ? update.lng : null;
     const lat = update.kind === 'point' ? update.lat : null;
@@ -208,8 +224,8 @@ export class PresenceService {
               (SELECT visibility FROM prior) AS prior_visibility
          FROM upserted u`,
       [
-        session.sessionId,
-        session.regionKey,
+        auth.sessionId,
+        auth.regionKey,
         zoneKey,
         lng,
         lat,
@@ -239,12 +255,12 @@ export class PresenceService {
     const isVisible = row.visibility === 'visible';
     if (isVisible && !wasVisible) {
       await this.events.append(row.region_key, 'profile.presence', {
-        profileId: session.profileId,
+        profileId: auth.profileId,
         online: true,
       });
     } else if (!isVisible && wasVisible) {
       await this.events.append(row.region_key, 'profile.presence', {
-        profileId: session.profileId,
+        profileId: auth.profileId,
         online: false,
       });
     }
@@ -255,7 +271,7 @@ export class PresenceService {
     );
 
     return {
-      profileId: session.profileId,
+      profileId: auth.profileId,
       regionKey: row.region_key,
       zoneKey: row.zone_key,
       online: true,
@@ -302,6 +318,53 @@ export class PresenceService {
   }
 
   /** `404 PROFILE_NOT_FOUND` para una sesión humana cuyo perfil ya no existe. */
+  /** Región del punto, buscando en **todas** las zonas. `null` si no cae en ninguna. */
+  private async regionForPoint(lat: number, lng: number): Promise<string | null> {
+    const { rows } = await this.pool.query<{ region_key: string }>(
+      `SELECT z.region_key
+         FROM zones z
+        WHERE ST_Covers(z.polygon, ST_SetSRID(ST_MakePoint($1, $2), 4326))
+        ORDER BY z.region_key
+        LIMIT 1`,
+      [lng, lat],
+    );
+    return rows[0]?.region_key ?? null;
+  }
+
+  /**
+   * Muda el perfil y la sesión de una cuenta a la región del GPS. Es una
+   * transacción: si falla una parte, la cuenta no queda partida entre regiones.
+   */
+  private async moveAccountRegion(session: AuthContext, regionKey: string): Promise<void> {
+    const accountId = session.accountId;
+    if (accountId == null) return;
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query(
+        `UPDATE profiles
+            SET region_key = $2, updated_at = now()
+          WHERE region_key = $1
+            AND profile_id = $3
+            AND account_id = $4`,
+        [session.regionKey, regionKey, session.profileId, accountId],
+      );
+      await client.query(
+        `UPDATE sessions
+            SET region_key = $2
+          WHERE session_id = $1
+            AND account_id = $3`,
+        [session.sessionId, regionKey, accountId],
+      );
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
   private async assertProfileInCatalog(session: AuthContext): Promise<void> {
     if (session.sourceType !== 'human') return;
     const { rowCount } = await this.pool.query(
