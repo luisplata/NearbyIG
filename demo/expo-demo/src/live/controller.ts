@@ -588,6 +588,20 @@ export function createLiveController(ports: LiveControllerPorts): LiveController
       fallbackRequired: result.fallbackRequired,
     });
     set({ visibility: result.visibility });
+    // Una cuenta puede mudarse de región con el GPS: el server movió perfil y
+    // sesión. El cliente tiene que seguirla o `/me` y `/demo/profiles` quedan
+    // apuntando a la región vieja.
+    if (
+      state.session !== null &&
+      state.session.demoSlot === null &&
+      state.session.sourceType === 'human' &&
+      result.regionKey !== state.session.regionKey
+    ) {
+      const moved = { ...state.session, regionKey: result.regionKey };
+      set({ session: moved });
+      saveSession(moved);
+    }
+    if (result.zoneKey !== null) applyZone(result.zoneKey);
     log(
       `[geo] presence=${result.status} region=${result.regionKey} zone=${result.zoneKey ?? 'none'} visibility=${result.visibility} fallback=${result.fallbackRequired}`,
     );
@@ -1987,14 +2001,9 @@ export function createLiveController(ports: LiveControllerPorts): LiveController
         await openSessionWith(zoneKey, geo.point);
         return;
       }
-      if (current.demoSlot === null && current.sourceType === 'human' && current.regionKey !== regionKey) {
-        // Una cuenta no cambia de región como un slot demo: su perfil vive en
-        // una región. Fuera de ella no hay radar, no se abre una sesión nueva.
-        set({ zonePrompt: 'outside-zone', point: null });
-        return;
-      }
-      if (current.regionKey !== regionKey) {
-        // La zona del punto es de otra región: la sesión actual no sirve.
+      const isAccountSession = current.demoSlot === null && current.sourceType === 'human';
+      if (!isAccountSession && current.regionKey !== regionKey) {
+        // La zona del punto es de otra región: una sesión demo no sirve.
         await closeSession(true);
         if (api !== null) {
           await api.logout().catch(() => undefined);
