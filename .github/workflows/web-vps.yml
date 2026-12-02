@@ -67,6 +67,9 @@ jobs:
           EXPO_PUBLIC_GOOGLE_CLIENT_ID: ${{ vars.NEARBYIG_GOOGLE_CLIENT_ID }}
         run: npx expo export --platform web --output-dir dist --clear
 
+      - name: Build contract docs
+        run: npm run contract:docs
+
       - name: Assemble and audit site
         env:
           # El VPS sirve en la raíz: sin prefijo de proyecto de Pages.
