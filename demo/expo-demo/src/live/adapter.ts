@@ -1,5 +1,5 @@
 import { fixtures } from '../generated/fixtures';
-import type { Gender, Intention } from '../generated/fixtures';
+import type { Gender, Intention, Offer, Seek } from '../generated/fixtures';
 import type { UiProfile } from '../state/types';
 
 import type { LiveProfileRow, SourceType } from './types';
@@ -8,7 +8,7 @@ import type { LiveProfileRow, SourceType } from './types';
  * Adapter explícito entre `ProfileSummary` (contrato) y `UiProfile` (lo que
  * dibuja la UI). Un solo lugar, testeado: el mapeo no se reparte por pantallas.
  *
- * **Qué es 1:1.** Los 13 campos del dataset viajan con el mismo nombre y el
+ * **Qué es 1:1.** Los 15 campos del dataset viajan con el mismo nombre y el
  * mismo significado: `nickname`, `initials`, `intention`, `gender`, `verified`,
  * `online`, `distanceM`, `bearingDeg`, `photoId`, `instagramHandle`, `statusKey`
  * y `bioKey`. Con el catálogo sembrado desde `contract/` los `*Key` resuelven en
@@ -20,7 +20,7 @@ import type { LiveProfileRow, SourceType } from './types';
  * (`ProfilePickerSheet`), que trabaja con la fila cruda.
  *
  * **Qué queda vacío.** Nada por falta de datos del backend: el contrato es
- * `additionalProperties: false` sobre los 17 campos que sí salen. Lo que el
+ * `additionalProperties: false` sobre los 19 campos que sí salen. Lo que el
  * backend **no** da es la posición absoluta (`lat`/`lng`), y por eso el radar se
  * dibuja con `distanceM`/`bearingDeg`, igual que el mock.
  *
@@ -45,6 +45,8 @@ export function toUiProfile(row: LiveProfileRow): UiProfile | null {
     initials: row.initials,
     gender: row.gender,
     intention: row.intention,
+    seeks: (row.seeks ?? []).filter(isSeek),
+    offers: (row.offers ?? []).filter(isOffer),
     verified: row.verified,
     online: row.online,
     // El contrato acota `distanceM` a 200–5000 y el server ya redondea; el
@@ -55,6 +57,8 @@ export function toUiProfile(row: LiveProfileRow): UiProfile | null {
     instagramHandle: row.instagramHandle,
     statusKey: row.statusKey,
     bioKey: row.bioKey,
+    ...(row.statusText === undefined || row.statusText === '' ? {} : { statusText: row.statusText }),
+    ...(row.bioText === undefined || row.bioText === '' ? {} : { bioText: row.bioText }),
   };
 }
 
@@ -86,8 +90,13 @@ export type SelfView = {
   photoId: string;
   /** `null` si el backend devolvió una intención fuera del vocabulario. */
   intention: Intention | null;
+  seeks: readonly Seek[];
+  offers: readonly Offer[];
+  gender: Gender;
   instagramHandle: string;
   statusKey: string;
+  statusText?: string;
+  bioText?: string;
   verified: boolean;
   online: boolean;
   sourceType: SourceType;
@@ -103,8 +112,13 @@ export function toSelfView(row: LiveProfileRow | null): SelfView | null {
     initials: row.initials,
     photoId: row.photoId,
     intention: isIntention(row.intention) ? row.intention : null,
+    seeks: (row.seeks ?? []).filter(isSeek),
+    offers: (row.offers ?? []).filter(isOffer),
+    gender: isGender(row.gender) ? row.gender : 'nonbinary',
     instagramHandle: row.instagramHandle,
     statusKey: row.statusKey,
+    ...(row.statusText === undefined || row.statusText === '' ? {} : { statusText: row.statusText }),
+    ...(row.bioText === undefined || row.bioText === '' ? {} : { bioText: row.bioText }),
     verified: row.verified,
     online: row.online,
     sourceType: row.sourceType,
@@ -117,4 +131,12 @@ function isIntention(value: string): value is Intention {
 
 function isGender(value: string): value is Gender {
   return fixtures.filters.genders.includes(value as Gender);
+}
+
+function isSeek(value: string): value is Seek {
+  return fixtures.intents.seeks.includes(value as Seek);
+}
+
+function isOffer(value: string): value is Offer {
+  return fixtures.intents.offers.includes(value as Offer);
 }

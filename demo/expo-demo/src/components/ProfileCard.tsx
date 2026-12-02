@@ -68,14 +68,26 @@ export function ProfileCard({
               </Text>
               {profile.verified ? <VerifiedBadge /> : null}
               {profile.online ? <View style={styles.dotGap}><OnlineDot /></View> : null}
-            </View>
-            <Text numberOfLines={1} style={styles.status}>
-              {fmt(profile.statusKey)}
-            </Text>
-            <View style={styles.metaRow}>
-              <Text style={styles.meta}>{fmt(`intention.${profile.intention}`)}</Text>
               <Text style={styles.distance}>{formatDistance(profile.distanceM)}</Text>
             </View>
+            <Text numberOfLines={1} style={styles.status}>
+              {profile.statusText ?? fmt(profile.statusKey)}
+            </Text>
+            {/* La tarjeta responde "para qué", no "quién": Busco/Ofrezco antes
+                que la foto. Si el server viejo no manda seeks, cae a la
+                intención gruesa para no dejar la línea vacía. */}
+            <Text numberOfLines={1} style={styles.intentLine}>
+              <Text style={styles.intentLabel}>{fmt('profile.seeks')}: </Text>
+              {profile.seeks.length > 0
+                ? profile.seeks.map((seek) => fmt(`seek.${seek}`)).join(' · ')
+                : fmt(`intention.${profile.intention}`)}
+            </Text>
+            {profile.offers.length > 0 ? (
+              <Text numberOfLines={1} style={styles.intentLine}>
+                <Text style={styles.intentLabel}>{fmt('profile.offers')}: </Text>
+                {profile.offers.map((offer) => fmt(`offer.${offer}`)).join(' · ')}
+              </Text>
+            ) : null}
           </View>
         </View>
       </PressableRow>
@@ -193,18 +205,17 @@ const styles = StyleSheet.create({
     fontSize: fontSize[0],
     color: colors.muted,
   },
-  metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[1],
-    marginTop: 2,
-  },
-  meta: {
+  intentLine: {
     fontFamily: fontFamily.regular,
     fontSize: fontSize[0],
-    color: colors.muted,
+    color: colors.text,
+  },
+  intentLabel: {
+    fontFamily: fontFamily.semibold,
+    color: colors.accent,
   },
   distance: {
+    marginLeft: 'auto',
     fontFamily: fontFamily.semibold,
     fontSize: fontSize[0],
     color: colors.text,

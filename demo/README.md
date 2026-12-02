@@ -78,7 +78,7 @@ vivos al terminar la revisión.
    reposicionan los puntos sin cambiar de vista.
 6. **Nav**: Lista → Radar → Pings → Perfil; Lista seleccionada en carga, RESET y refresh;
    Pings abre la bandeja y Perfil abre Ajustes sin cambiar la vista; badge sólo con pings.
-7. **Header**: "Nearby Social Club" + "Cowork Café" sin truncar a 320 px; sin chip DEMO;
+7. **Header**: wordmark "NearBy" + "PROXIMITY SOCIAL NETWORK" sin truncar a 320 px; sin chip DEMO;
    switch de visibilidad de 44 px; label DEMO visible en Acerca de.
 8. **Overlay safety**: con perfil o chat abierto, el switch del header no responde y el
    overlay sigue abierto; Ajustes y header muestran el mismo estado.

@@ -43,6 +43,8 @@ const MAPPING = [
   { fixture: 'nickname', profile: 'nickname' },
   { fixture: 'initials', profile: 'initials' },
   { fixture: 'intention', profile: 'intention' },
+  { fixture: 'seeks', profile: 'seeks' },
+  { fixture: 'offers', profile: 'offers' },
   { fixture: 'gender', profile: 'gender' },
   { fixture: 'verified', profile: 'verified' },
   { fixture: 'online', profile: 'online' },
@@ -63,6 +65,8 @@ const CATALOG_ONLY = ['demoSlot', 'regionKey', 'sourceType'];
  * `catalog/*.json` porque el catálogo es data congelada y esto es estado.
  */
 const RESPONSE_ONLY = ['inUse'];
+/** Campos de respuesta opcionales: texto libre de cuentas; el catálogo no los tiene. */
+const OPTIONAL_RESPONSE_ONLY = ['statusText', 'bioText'];
 
 const PROFILE_FIELDS = [...MAPPING.map((entry) => entry.profile), ...CATALOG_ONLY].sort();
 const REGIONS = { mx, co };
@@ -82,11 +86,12 @@ test('cada perfil mx es idéntico al de fixtures posición por posición (fixtur
 
     for (const { fixture, profile: field, transform } of MAPPING) {
       const expected = transform ? transform(source[fixture]) : source[fixture];
-      assert.equal(
-        profile[field],
-        expected,
-        `perfil ${nameOf(profile)} (posición ${index}): ${field} — catálogo ${JSON.stringify(profile[field])} ≠ fixtures ${JSON.stringify(expected)}`,
-      );
+      const message = `perfil ${nameOf(profile)} (posición ${index}): ${field} — catálogo ${JSON.stringify(profile[field])} ≠ fixtures ${JSON.stringify(expected)}`;
+      if (Array.isArray(expected)) {
+        assert.deepEqual(profile[field], expected, message);
+      } else {
+        assert.equal(profile[field], expected, message);
+      }
     }
   }
 });
@@ -169,18 +174,19 @@ test('cada región cubre las 3 intenciones (≥2 perfiles) y los 3 géneros', ()
 
 test('el schema público declara exactamente esos campos, cerrado y obligatorio', () => {
   const summary = spec.components.schemas.ProfileSummary;
-  const responseFields = [...PROFILE_FIELDS, ...RESPONSE_ONLY].sort();
+  const responseFields = [...PROFILE_FIELDS, ...RESPONSE_ONLY, ...OPTIONAL_RESPONSE_ONLY].sort();
+  const requiredFields = [...PROFILE_FIELDS, ...RESPONSE_ONLY].sort();
 
   assert.ok(summary, 'falta components.schemas.ProfileSummary (¿se montó schemas/profile.yaml?)');
   assert.deepEqual(
     Object.keys(summary.properties ?? {}).sort(),
     responseFields,
-    'ProfileSummary declara las 16 claves del catálogo más `inUse`, y ninguna otra',
+    `ProfileSummary declara ${responseFields.length} claves (catálogo + inUse + texto opcional), y ninguna otra`,
   );
   assert.deepEqual(
     [...(summary.required ?? [])].sort(),
-    responseFields,
-    'los 17 campos de la respuesta son obligatorios (incluido inUse)',
+    requiredFields,
+    `los ${requiredFields.length} campos obligatorios no coinciden`,
   );
   assert.equal(summary.additionalProperties, false, 'ProfileSummary cierra con additionalProperties: false');
 

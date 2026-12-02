@@ -151,18 +151,23 @@ test('GET /me responde SelfProfile, el schema declarado en S0', () => {
     'GET /me devuelve SelfProfile, no un DTO nuevo',
   );
   assert.deepEqual(fieldsOf(SelfProfile), [
+    'bioText',
     'demoSlot',
+    'gender',
     'initials',
     'instagramHandle',
     'intention',
     'nickname',
+    'offers',
     'photoId',
     'profileId',
     'regionKey',
+    'seeks',
     'sourceType',
     'statusKey',
+    'statusText',
   ]);
-  for (const absent of ['distanceM', 'bearingDeg', 'online', 'gender', 'verified', 'bioKey']) {
+  for (const absent of ['distanceM', 'bearingDeg', 'online', 'verified', 'bioKey']) {
     assert.equal(absent in SelfProfile.properties, false, `SelfProfile no lleva ${absent}`);
   }
   assert.ok(codesOf(me.responses['404']).includes('PROFILE_NOT_FOUND'), 'un invitado no tiene perfil');

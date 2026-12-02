@@ -5,7 +5,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 /**
- * La marca visible es Nearby Social Club / Cowork Café; los identificadores
+ * La marca visible es NearBy / Proximity Social Network; los identificadores
  * técnicos (repo, URLs, bundle id, slug) no cambian. El nombre de la app Expo
  * sale de `app.config.ts` y alimenta `%WEB_TITLE%`, así que tiene que coincidir
  * con `about.brand`.
@@ -22,10 +22,10 @@ const aboutScreen = readFileSync(
   'utf8',
 );
 
-test('la marca y el slogan del producto son los del club', () => {
-  assert.equal(copy['about.brand'], 'Nearby Social Club');
-  assert.equal(copy['about.club'], 'Cowork Café');
-  assert.equal(copy['landing.eyebrow'], 'Cowork Café');
+test('la marca y el slogan del producto son los de NearBy', () => {
+  assert.equal(copy['about.brand'], 'NearBy');
+  assert.equal(copy['about.club'], 'Proximity Social Network');
+  assert.equal(copy['landing.eyebrow'], 'Proximity Social Network');
   assert.equal(copy['common.demoChip'], 'DEMO');
 });
 

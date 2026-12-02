@@ -130,9 +130,22 @@ export type ReadNotificationsResult = {
   unreadCount: number;
 };
 
+export type ProfileUpdate = {
+  nickname?: string;
+  statusText?: string;
+  bioText?: string;
+  gender?: string;
+  seeks?: readonly string[];
+  offers?: readonly string[];
+  instagramHandle?: string;
+  completeOnboarding?: boolean;
+};
+
 export type LiveApi = {
   readonly baseUrl: string;
   setToken(token: string | null): void;
+  /** `POST /auth/google`: login real. El token se guarda en memoria como el demo. */
+  loginWithGoogle(idToken: string, regionKey?: string): Promise<LiveSession>;
   openSession(regionKey: string): Promise<LiveSession>;
   claimSlot(regionKey: string, demoSlot: number): Promise<LiveSession>;
   takeover(regionKey: string, demoSlot: number): Promise<LiveSession>;
@@ -153,6 +166,8 @@ export type LiveApi = {
    * en el backend (404): el controller cae al catálogo sin romper nada.
    */
   me(): Promise<LiveProfileRow | null>;
+  /** `PATCH /me`: edita el perfil propio y devuelve la fila actualizada. */
+  updateMe(patch: ProfileUpdate): Promise<LiveProfileRow>;
   createPing(targetProfileId: string): Promise<LivePing>;
   listPings(box: PingBox): Promise<LivePingItem[]>;
   acceptPing(pingId: string): Promise<LiveMatch>;
@@ -221,6 +236,18 @@ function readBool(record: Record<string, unknown>, field: string): boolean {
   return record[field] === true;
 }
 
+/**
+ * Lista de strings del borde. Un server previo a Busco/Ofrezco no manda el
+ * campo: se lee como lista vacía y el adapter cae al `intention` de siempre.
+ */
+function readStringList(record: Record<string, unknown>, field: string): string[] {
+  const value = record[field];
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value.filter((item): item is string => typeof item === 'string');
+}
+
 const SOURCE_TYPES: readonly SourceType[] = ['human', 'guest'];
 
 function readSession(payload: unknown): LiveSession {
@@ -236,6 +263,9 @@ function readSession(payload: unknown): LiveSession {
     sourceType: SOURCE_TYPES.includes(sourceType as SourceType)
       ? (sourceType as SourceType)
       : 'guest',
+    ...(typeof record['onboardingRequired'] === 'boolean'
+      ? { onboardingRequired: record['onboardingRequired'] }
+      : {}),
   };
 }
 
@@ -260,6 +290,8 @@ function readProfileRow(payload: unknown): LiveProfileRow | null {
     nickname: readString(record, 'nickname'),
     initials: readString(record, 'initials'),
     intention: readString(record, 'intention'),
+    seeks: readStringList(record, 'seeks'),
+    offers: readStringList(record, 'offers'),
     gender: readString(record, 'gender'),
     verified: readBool(record, 'verified'),
     online: readBool(record, 'online'),
@@ -270,6 +302,10 @@ function readProfileRow(payload: unknown): LiveProfileRow | null {
     instagramHandle: readString(record, 'instagramHandle'),
     statusKey: readString(record, 'statusKey'),
     bioKey: readString(record, 'bioKey'),
+    ...(readString(record, 'statusText') === ''
+      ? {}
+      : { statusText: readString(record, 'statusText') }),
+    ...(readString(record, 'bioText') === '' ? {} : { bioText: readString(record, 'bioText') }),
   };
 }
 
@@ -664,6 +700,15 @@ export function createLiveApi({ baseUrl, fetchImpl }: CreateLiveApiOptions): Liv
     setToken: (next) => {
       token = next;
     },
+    loginWithGoogle: async (idToken, regionKey) =>
+      sessionWithToken(
+        (
+          await request('/auth/google', {
+            method: 'POST',
+            body: regionKey === undefined ? { idToken } : { idToken, regionKey },
+          })
+        ).payload,
+      ),
     openSession: async (regionKey) =>
       sessionWithToken(
         (await request('/auth/demo-session', { method: 'POST', body: { regionKey } })).payload,
@@ -737,6 +782,12 @@ export function createLiveApi({ baseUrl, fetchImpl }: CreateLiveApiOptions): Liv
         nextCursor: typeof nextCursor === 'string' ? nextCursor : null,
         hasMore: payload?.['hasMore'] === true,
       };
+    },
+    updateMe: async (patch) => {
+      const response = await request('/me', { method: 'PATCH', body: patch });
+      const row = readMe(response.payload);
+      if (row === null) throw new Error('/me devolvió un perfil inválido');
+      return row;
     },
     me: async () => {
       try {

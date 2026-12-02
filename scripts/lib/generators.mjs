@@ -39,6 +39,8 @@ export function tsFixturesFile(fixtures) {
     tsJson(fixtures) +
     ' as const;\n\n' +
     'export type Intention = (typeof fixtures.filters.intentions)[number];\n' +
+    'export type Seek = (typeof fixtures.intents.seeks)[number];\n' +
+    'export type Offer = (typeof fixtures.intents.offers)[number];\n' +
     'export type Gender = (typeof fixtures.filters.genders)[number];\n' +
     'export type Profile = (typeof fixtures.profiles)[number];\n' +
     'export type DemoTimers = typeof fixtures.timers;\n'

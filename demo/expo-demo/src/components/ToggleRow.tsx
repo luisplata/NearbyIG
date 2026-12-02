@@ -9,6 +9,8 @@ export function ToggleRow({
   onChange,
   subtitle,
   disabled = false,
+  toneColor = colors.accent,
+  offToneColor = colors.surfaceAlt,
 }: {
   label: string;
   value: boolean;
@@ -16,6 +18,10 @@ export function ToggleRow({
   subtitle?: string;
   /** Deshabilitado mientras una action está en vuelo o el overlay lo impide. */
   disabled?: boolean;
+  /** Color del track encendido. Por defecto el acento de marca. */
+  toneColor?: string;
+  /** Color del track apagado. Por defecto el gris de superficie. */
+  offToneColor?: string;
 }) {
   return (
     <View style={styles.row}>
@@ -29,9 +35,9 @@ export function ToggleRow({
         disabled={disabled}
         value={value}
         onValueChange={onChange}
-        trackColor={{ false: colors.surfaceAlt, true: colors.accent }}
-        thumbColor={value ? colors.accent : colors.muted}
-        ios_backgroundColor={colors.surfaceAlt}
+        trackColor={{ false: offToneColor, true: toneColor }}
+        thumbColor={value ? colors.text : colors.muted}
+        ios_backgroundColor={offToneColor}
       />
     </View>
   );

@@ -6,16 +6,18 @@ import { initialState, reduce } from '../src/state/reducer';
 import { pingBlockedReason, visibleProfiles } from '../src/state/selectors';
 
 describe('switch de visibilidad del header', () => {
-  it('refleja el estado fantasma y arranca apagado', () => {
+  it('arranca visible y togglear el ghost lo oculta', () => {
     const state = initialState();
     expect(ghostSwitch(state)).toEqual({
-      checked: false,
+      visible: true,
       disabled: false,
-      labelKey: 'settings.ghost',
+      labelKey: 'settings.visibility',
+      stateKey: 'settings.visible',
     });
 
-    const on = reduce(state, { type: 'TOGGLE_GHOST' }).state;
-    expect(ghostSwitch(on).checked).toBe(true);
+    const hidden = reduce(state, { type: 'TOGGLE_GHOST' }).state;
+    expect(ghostSwitch(hidden).visible).toBe(false);
+    expect(ghostSwitch(hidden).stateKey).toBe('settings.hidden');
   });
 
   it('se deshabilita sólo con los overlays de perfil o chat', () => {
@@ -28,31 +30,31 @@ describe('switch de visibilidad del header', () => {
     }
   });
 
-  it('ON significa pausa: pings bloqueados y puntos visibles', () => {
-    const off = initialState();
-    const on = reduce(off, { type: 'TOGGLE_GHOST' }).state;
+  it('oculto bloquea pings pero los puntos siguen visibles para mí', () => {
+    const visible = initialState();
+    const hidden = reduce(visible, { type: 'TOGGLE_GHOST' }).state;
 
-    expect(pingBlockedReason(on, 'p01')).toBe('ping.blocked.paused');
-    expect(visibleProfiles(on).map((profile) => profile.id)).toEqual(
-      visibleProfiles(off).map((profile) => profile.id),
+    expect(pingBlockedReason(hidden, 'p01')).toBe('ping.blocked.paused');
+    expect(visibleProfiles(hidden).map((profile) => profile.id)).toEqual(
+      visibleProfiles(visible).map((profile) => profile.id),
     );
   });
 
-  it('RESET vuelve a apagar el modo fantasma', () => {
-    const on = reduce(initialState(), { type: 'TOGGLE_GHOST' }).state;
-    expect(on.ghost).toBe(true);
+  it('RESET vuelve a mostrarme', () => {
+    const hidden = reduce(initialState(), { type: 'TOGGLE_GHOST' }).state;
+    expect(hidden.ghost).toBe(true);
 
-    const reset = reduce(on, { type: 'RESET' }).state;
+    const reset = reduce(hidden, { type: 'RESET' }).state;
     expect(reset.ghost).toBe(false);
-    expect(ghostSwitch(reset).checked).toBe(false);
+    expect(ghostSwitch(reset).visible).toBe(true);
   });
 
   it('el copy del switch no habla de demo ni de mock', () => {
-    for (const key of ['settings.ghost', 'settings.ghostOn', 'ping.blocked.paused'] as const) {
+    for (const key of ['settings.visibility', 'settings.ghostOn', 'ping.blocked.paused'] as const) {
       expect(copy[key].toLowerCase()).not.toMatch(/demo|mock/);
     }
-    expect(copy['settings.ghost'].toLowerCase()).toMatch(/fantasma|visibilidad|pausa/);
-    expect(copy['settings.ghostOn'].toLowerCase()).toMatch(/pausa/);
+    expect(copy['settings.visibility'].toLowerCase()).toMatch(/visibilidad/);
+    expect(copy['settings.ghostOn'].toLowerCase()).toMatch(/oculto/);
     expect(copy['settings.ghostOn'].toLowerCase()).not.toMatch(/invisib/);
   });
 });

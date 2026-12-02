@@ -30,6 +30,7 @@ const { raw, spec } = loadSpec();
  * notificaciones (seis operations).
  */
 const EXPECTED_OPERATIONS = [
+  'POST /auth/google',
   'POST /auth/demo-session',
   'POST /auth/takeover',
   'POST /auth/logout',
@@ -51,6 +52,7 @@ const EXPECTED_OPERATIONS = [
   'POST /matches/{matchId}/messages',
   'POST /matches/{matchId}/read',
   'GET /me',
+  'PATCH /me',
   'GET /blocks',
   'POST /blocks',
   'DELETE /blocks/{profileId}',

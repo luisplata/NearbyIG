@@ -27,6 +27,7 @@
     "@nestjs/common": "12.5.0",
     "@nestjs/core": "12.5.0",
     "@nestjs/platform-express": "12.5.0",
+    "google-auth-library": "^10.5.0",
     "jsonwebtoken": "9.0.3",
     "pg": "8.23.1",
     "reflect-metadata": "0.2.2",

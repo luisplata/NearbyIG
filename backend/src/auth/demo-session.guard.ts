@@ -24,6 +24,7 @@ interface SessionRow {
   source_type: SourceType;
   revoked_at: Date | null;
   expires_at: Date;
+  account_id: string | null;
 }
 
 /**
@@ -52,7 +53,8 @@ export class DemoSessionGuard implements CanActivate {
 
     const claims = verifySessionToken(token, this.config.jwtSecret);
     const { rows } = await this.pool.query<SessionRow>(
-      `SELECT session_id, region_key, profile_id, demo_slot, source_type, revoked_at, expires_at
+      `SELECT session_id, region_key, profile_id, demo_slot, source_type, revoked_at, expires_at,
+              account_id
          FROM sessions
         WHERE session_id = $1`,
       [claims.sessionId],
@@ -71,6 +73,7 @@ export class DemoSessionGuard implements CanActivate {
       profileId: row.profile_id,
       demoSlot: row.demo_slot,
       sourceType: row.source_type,
+      accountId: row.account_id,
     };
     request.session = session;
     return true;

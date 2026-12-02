@@ -103,7 +103,7 @@ test('cada entrada benigna documenta su razón', () => {
 });
 
 test('el host del basemap está permitido y se cuenta como ocurrencia', () => {
-  assert.deepEqual(ALLOWED_REQUEST_HOSTS, ['tiles.openfreemap.org']);
+  assert.deepEqual(ALLOWED_REQUEST_HOSTS, ['tiles.openfreemap.org', 'accounts.google.com']);
 
   const style = scanRequestHosts('style:"https://tiles.openfreemap.org/styles/liberty"');
   assert.deepEqual(style.findings, []);
@@ -143,6 +143,10 @@ test('--strict exige el host presente y único', () => {
     extra: [],
   });
   assert.deepEqual(compareHostSets(['tiles.openfreemap.org']), { missing: [], extra: [] });
+  assert.deepEqual(
+    compareHostSets(['tiles.openfreemap.org', 'accounts.google.com']),
+    { missing: [], extra: [] },
+  );
   assert.deepEqual(compareHostSets(['tiles.openfreemap.org', 'demotiles.maplibre.org']), {
     missing: [],
     extra: ['demotiles.maplibre.org'],

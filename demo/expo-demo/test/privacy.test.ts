@@ -61,7 +61,13 @@ const NATIVE_ADAPTER = 'live/requestPoint.native.ts';
 /** Único módulo autorizado a tocar storage: guarda la base de la API, no el punto. */
 const STORAGE_MODULE = 'live/config.ts';
 /** Módulos donde se configuran URLs absolutas de verdad (mapa y override). */
-const URL_MODULES = ['map/basemap.ts', 'map/style.ts', 'map/MapBasemap.tsx', 'live/config.ts'];
+const URL_MODULES = [
+  'map/basemap.ts',
+  'map/style.ts',
+  'map/MapBasemap.tsx',
+  'live/config.ts',
+  'live/googleIdentity.ts',
+];
 
 describe('privacidad de la ubicación', () => {
   it('hay archivos para escanear', () => {

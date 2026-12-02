@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { copy } from '../src/generated/copy';
 
 describe('copy de marca y slogan', () => {
-  it('la marca visible es Nearby Social Club con slogan Cowork Café', () => {
-    expect(copy['about.brand']).toBe('Nearby Social Club');
-    expect(copy['about.club']).toBe('Cowork Café');
+  it('la marca visible es NearBy con slogan Proximity Social Network', () => {
+    expect(copy['about.brand']).toBe('NearBy');
+    expect(copy['about.club']).toBe('Proximity Social Network');
     expect(copy['landing.eyebrow']).toBe(copy['about.club']);
   });
 

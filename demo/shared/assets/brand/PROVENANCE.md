@@ -4,14 +4,22 @@
 
 | Campo | Valor |
 |---|---|
-| Origen | `nearbyig-app-complete.zip` → `public/icon.svg` (snapshot del prototipo, 2026-11-05) |
-| Copia | Verbatim: mismos bytes, sin reformatear ni optimizar |
-| Uso | Icono de marca de la landing y de ambas demos; fuente del favicon PNG |
-| Licencia / uso | Provisoria: el glifo imita la cámara de Instagram. Revisar uso de marca antes de promoción pública. |
+| Origen | Logo entregado por el cliente el 2026-11-30 (NearBy / Proximity Social Network) |
+| Vectorización | Reconstruido como geometría propia: hexágono abierto, "N" interno y tres triángulos. No es un trace automático del PNG: se limpiaron uniones y espesores para que lea a 24 px. |
+| Uso | Icono de marca de la landing y de ambas demos; fuente del favicon y del icono nativo |
+| Licencia / uso | Marca del cliente. |
 
-El ZIP del prototipo está gitignored y **nunca** se commitea: sólo se extrajo este SVG.
-El ZIP contiene material sensible (keystore, `.env.example`, config Firebase) que no
-debe entrar al repositorio ni al artefacto de Pages.
+El ZIP del prototipo original está gitignored y **nunca** se commitea: contenía
+material sensible (keystore, `.env.example`, config Firebase) que no debe entrar
+al repositorio ni al artefacto de Pages.
+
+## `wordmark.svg` / `wordmark.png`
+
+| Campo | Valor |
+|---|---|
+| Origen | Wordmark "NearBy" del logo del cliente |
+| Construcción | Texto convertido a paths con Yellowtail (SIL Open Font License) y ajustado al kerning del logo. El SVG es la fuente; el PNG (900 px de ancho, blanco sobre transparente) es el derivado para la app. |
+| Uso | Header de la app, landing y material de tienda |
 
 ## Derivados
 
@@ -26,6 +34,9 @@ es el `icon.svg` anidado al 75 % dentro de un canvas transparente de 1024 px (zo
 del launcher de Android, `android.adaptiveIcon.foregroundImage`). Ninguno de los dos lo
 consume el bundle web: sólo se copian al target `expo`.
 
+`wordmark.png` se rasteriza del SVG una sola vez (900 px) y se versiona porque el
+header nativo lo importa con `require()`: Metro no carga SVG sin transformer.
+
 ## Hashes
 
 El hash lo verifica `node scripts/sync-demo-assets.mjs` en cada corrida: si el SVG no
@@ -34,5 +45,6 @@ regenerar los PNG y actualizar esta tabla. Los PNG no se comparan por hash: se
 regeneran desde el SVG.
 
 ```text
-sha256  icon.svg        785614de5e4465df9e0778a387f2941389570d9d1a83778da61598ce9fc34494
+sha256  icon.svg        09cbe6882d8bf86f979593e5e5d88c4c9379cf30ae73e95ed78acfdb21394741
+sha256  wordmark.svg    3004c57f7d853e1f77470c122f35ce281d432fb17c24512a8f9ee2d5137cb8ea
 ```

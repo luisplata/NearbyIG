@@ -3,13 +3,46 @@
  *
  * Source: contract/openapi.yaml
  * Generator: openapi-typescript 7.13.0 (pinned exact in package.json)
- * Contract: x-contract-id bbdd239893ca
+ * Contract: x-contract-id 55467b9d0ddf
  *
  * Type-only client: no runtime code and no imports. Regenerate with
  * `npm run contract:generate`. The drift gate is `npm run contract:generate:check`.
  */
 
 export interface paths {
+    "/auth/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Inicia sesión con Google
+         * @description Verifica un ID token de Google y abre una sesión de cuenta real. Es
+         *     pública: todavía no hay sesión que presentar.
+         *
+         *     **Qué verifica.** Firma de Google, `iss`, `aud` contra `GOOGLE_CLIENT_IDS`
+         *     y `exp`. El token se descarta; solo se persiste el `sub` estable.
+         *
+         *     **Qué crea la primera vez.** Una fila en `accounts`, un perfil en
+         *     `profiles` con `account_id` y `demo_slot = NULL`, y una sesión con
+         *     `account_id`. El perfil nace con `onboardingRequired: true`: no aparece en
+         *     discovery hasta que el cliente complete `PATCH /me`.
+         *
+         *     **Sin configurar.** Si el server no tiene `GOOGLE_CLIENT_IDS`, responde
+         *     `501 NOT_IMPLEMENTED` y la demo sigue entrando por slots. No es un 401:
+         *     no hay token inválido, hay una capacidad apagada.
+         */
+        post: operations["loginWithGoogle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/demo-session": {
         parameters: {
             query?: never;
@@ -21,8 +54,8 @@ export interface paths {
         put?: never;
         /**
          * Abre una sesión demo
-         * @description Abre una sesión demo en una región y ocupa un slot. Es la única operation
-         *     pública del contrato: no hay sesión previa que presentar.
+         * @description Abre una sesión demo en una región y ocupa un slot. Es pública junto a
+         *     `POST /auth/google`: no hay sesión previa que presentar.
          */
         post: operations["createDemoSession"];
         delete?: never;
@@ -225,7 +258,7 @@ export interface paths {
         /**
          * Lista los perfiles de una región
          * @description Los 10 perfiles del catálogo de una región, ordenados por `demoSlot`. Cada
-         *     fila es `ProfileSummary`: los 13 campos del dataset más `regionKey`,
+         *     fila es `ProfileSummary`: los 15 campos del dataset más `regionKey`,
          *     `demoSlot` y `sourceType`. El avatar se resuelve por `photoId`, no viaja.
          *
          *     Aislamiento regional: un `profileId` de `mx` no aparece en una respuesta de
@@ -615,7 +648,23 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Actualiza el perfil de la propia sesión
+         * @description Edita el perfil que encarna la sesión. Es la operación del onboarding y del
+         *     editor de perfil: nickname, estado, bio, género, Busco/Ofrezco e Instagram.
+         *
+         *     **Solo campos nombrados.** Un PATCH vacío es `422 VALIDATION_FAILED`; el
+         *     body cierra con `additionalProperties: false`, así que un typo no se
+         *     ignora en silencio.
+         *
+         *     **Onboarding.** `completeOnboarding: true` baja `onboarding_pending` y
+         *     publica el perfil en discovery. Sin ese flag, el perfil sigue fuera aunque
+         *     tenga datos: tener cuenta no es estar disponible.
+         *
+         *     **Un invitado no tiene perfil.** Igual que `GET /me`: `404
+         *     PROFILE_NOT_FOUND`; no hay fila que editar.
+         */
+        patch: operations["updateSelfProfile"];
         trace?: never;
     };
     "/blocks": {
@@ -772,8 +821,10 @@ export interface components {
          * @description Sesión demo abierta. `demoSlot` es la identidad del slot (1..10) y la clave
          *     natural para que los seeds sean idempotentes en S1.
          *
-         *     Invariante: `demoSlot == null` si y sólo si `sourceType == guest`. Un invitado
-         *     no ocupa slot; un perfil `human` siempre ocupa uno.
+         *     Invariante: `sourceType == guest` implica `demoSlot == null`. Un invitado no
+         *     ocupa slot; un `human` con slot es una sesión demo y un `human` sin slot es
+         *     una cuenta real (`POST /auth/google`). La forma es la misma a propósito: el
+         *     cliente no necesita dos sesiones.
          */
         DemoSession: {
             /** @description JWT corto. Viaja sólo en el header `Authorization`. */
@@ -789,7 +840,7 @@ export interface components {
             /** @description Slot demo ocupado (1..10), o `null` para invitados. */
             demoSlot: number | null;
             sourceType: components["schemas"]["SourceType"];
-        } & (unknown & unknown);
+        } & unknown;
         /**
          * @description Pedido de sesión demo. Sin body el server elige la región por defecto y el
          *     primer slot libre. Un slot ya reclamado responde 409 `PROFILE_IN_USE`
@@ -1093,7 +1144,7 @@ export interface components {
          *     filas del catálogo son `human` con `demoSlot` 1..10; un invitado no ocupa
          *     slot y no aparece en el catálogo.
          *
-         *     Los 13 campos del dataset son 1:1 con `fixtures.json`: si un valor del
+         *     Los 15 campos del dataset son 1:1 con `fixtures.json`: si un valor del
          *     catálogo no coincide, el gate de paridad falla nombrando perfil y campo.
          */
         ProfileSummary: {
@@ -1121,6 +1172,23 @@ export interface components {
              */
             initials: string;
             intention: components["schemas"]["Intention"];
+            /**
+             * @description Lo que este perfil busca hacer. 1 a 3 claves del catálogo. Es el campo
+             *     que ordena la tarjeta: "Busco" antes que la foto.
+             * @example [
+             *       "app_partner",
+             *       "cowriting"
+             *     ]
+             */
+            seeks: components["schemas"]["Seek"][];
+            /**
+             * @description Lo que este perfil ofrece. 1 a 3 claves del catálogo, con copy propio.
+             * @example [
+             *       "design",
+             *       "contacts"
+             *     ]
+             */
+            offers: components["schemas"]["Offer"][];
             gender: components["schemas"]["Gender"];
             /** @description Si el perfil pasó la verificación de la demo. Nunca `null`. */
             verified: boolean;
@@ -1174,16 +1242,24 @@ export interface components {
              * @example bio.p01
              */
             bioKey: string;
+            /**
+             * @description Estado libre de una cuenta real. Si viene, el cliente lo muestra en vez
+             *     de resolver `statusKey`; las filas del catálogo lo omiten.
+             */
+            statusText?: string;
+            /**
+             * @description Bio libre de una cuenta real. Si viene, gana sobre `bioKey`. No es un
+             *     campo de filtro ni de búsqueda.
+             */
+            bioText?: string;
         } & (unknown & unknown);
         /**
-         * @description Perfil de la propia sesión. Declara exactamente los campos que el dataset
-         *     guarda en `fixtures.self` más la identidad (`regionKey`, `demoSlot`,
-         *     `sourceType`): el self no aparece en su propio resultado de descubrimiento,
-         *     así que no lleva `distanceM`, `bearingDeg` ni `online`, y el dataset tampoco
-         *     le da `gender`, `verified` ni `bioKey`.
-         *
-         *     No tiene consumer en S1–S3 (no hay `GET /me`): se declara para que Sprint 1
-         *     no lo invente con otro nombre ni con alias.
+         * @description Perfil de la propia sesión. Declara la identidad (`regionKey`, `demoSlot`,
+         *     `sourceType`) y la fila de display: nickname, iniciales, intención,
+         *     Busco/Ofrezco, género, foto, Instagram, estado y los textos libres de una
+         *     cuenta real. No lleva `distanceM`, `bearingDeg` ni `online` (el self no se
+         *     mide contra sí mismo) ni `verified`/`bioKey`, que el dataset no le da al
+         *     self. Es lo que devuelve `GET /me` y lo que actualiza `PATCH /me`.
          */
         SelfProfile: {
             /** @description Identidad del perfil propio dentro de su región. */
@@ -1197,12 +1273,21 @@ export interface components {
             /** @description Iniciales para el avatar de respaldo. */
             initials: string;
             intention: components["schemas"]["Intention"];
+            /** @description Lo que el perfil propio busca (mismo catálogo que `ProfileSummary`). */
+            seeks: components["schemas"]["Seek"][];
+            /** @description Lo que el perfil propio ofrece (mismo catálogo que `ProfileSummary`). */
+            offers: components["schemas"]["Offer"][];
+            gender: components["schemas"]["Gender"];
             /** @description Id de la foto propia en el bundle de la demo. */
             photoId: string;
             /** @description Handle de Instagram propio, sin `@`. */
             instagramHandle: string;
             /** @description Clave de copy del estado propio. */
             statusKey: string;
+            /** @description Estado libre de la cuenta; gana sobre `statusKey`. */
+            statusText?: string;
+            /** @description Bio libre de la cuenta; gana sobre `bioKey`. No viaja en `SelfProfile` si está vacía. */
+            bioText?: string;
         };
         /**
          * @description Respuesta de `PUT /presence`: la presencia **proyectada**, sin coordenadas.
@@ -1807,6 +1892,72 @@ export interface components {
             unreadCount: number;
         };
         /**
+         * @description Body de `POST /auth/google`. El `idToken` lo emite Google Identity Services
+         *     (web) o Google Sign-In (nativo). El server verifica firma, `iss`, `aud` y
+         *     `exp`; no acepta access tokens ni códigos de autorización.
+         */
+        GoogleLoginRequest: {
+            /**
+             * @description JWT de Google, firmado por Google. Viaja en el body (HTTPS), nunca en la
+             *     URL. El server lo descarta después de verificar: solo persiste `sub`.
+             */
+            idToken: string;
+            /**
+             * @description Región para el perfil nuevo. En logins posteriores se ignora: la cuenta
+             *     conserva la región de su perfil. Omitirla usa `DEFAULT_REGION_KEY`.
+             */
+            regionKey?: components["schemas"]["RegionKey"];
+        };
+        /**
+         * @description Sesión de una cuenta real. Comparte forma con `DemoSession` y agrega
+         *     `onboardingRequired` para que el cliente sepa si tiene que abrir el
+         *     formulario de perfil antes de aparecer en discovery.
+         *
+         *     `demoSlot` es `null` y `sourceType` es `human`: una cuenta no ocupa slot
+         *     demo. El perfil recién creado nace con `onboardingPending`, así que no se
+         *     descubre hasta que el onboarding termine.
+         */
+        AccountSession: {
+            /** @description JWT de sesión. Viaja sólo en el header `Authorization`. */
+            token: string;
+            /**
+             * Format: date-time
+             * @description Vencimiento del JWT, RFC 3339 en UTC.
+             */
+            expiresAt: string;
+            regionKey: components["schemas"]["RegionKey"];
+            /** @description Perfil de la cuenta. También `(regionKey, profileId)` es la identidad global. */
+            profileId: string;
+            /** @description Siempre `null`: una cuenta real no ocupa slot demo. */
+            demoSlot: null;
+            /**
+             * @description Una cuenta real siempre es `human`.
+             * @enum {string}
+             */
+            sourceType: "human";
+            /**
+             * @description `true` la primera vez (o si el onboarding quedó incompleto): el cliente
+             *     tiene que pedir nickname, estado, Busco/Ofrezco y género antes de
+             *     publicar el perfil. `false` cuando ya está completo.
+             */
+            onboardingRequired: boolean;
+        };
+        /**
+         * @description Lo que el perfil **busca** hacer cerca. Catálogo cerrado (`intents.seeks`
+         *     del dataset): el texto que ve el usuario se resuelve con `seek.<valor>` y
+         *     no viaja en la respuesta. Texto libre queda fuera a propósito — moderación,
+         *     filtros y traducción se vuelven imposibles cuando cada perfil inventa su
+         *     vocabulario.
+         * @enum {string}
+         */
+        Seek: "app_partner" | "chess" | "english" | "cowriting" | "football" | "running" | "coffee" | "music";
+        /**
+         * @description Lo que el perfil **ofrece** a quien está cerca. Mismo catálogo cerrado que
+         *     `Seek`, con copy propio (`offer.<valor>`).
+         * @enum {string}
+         */
+        Offer: "design" | "code" | "contacts" | "classes" | "photo" | "music" | "ceramics" | "english";
+        /**
          * @description Punto privado de la sesión, en grados decimales WGS 84. Es la contraparte de
          *     los vértices de `contract/catalog/zones.json`, que se guardan posicionales y
          *     en orden `[lng, lat]`; acá las dos componentes llevan nombre para que el body
@@ -1860,6 +2011,30 @@ export interface components {
             demoZoneKey?: string;
             visibility?: components["schemas"]["Visibility"];
         } & (unknown | unknown);
+        /**
+         * @description Body de `PATCH /me`. Todos los campos son opcionales, pero al menos uno
+         *     tiene que venir: un PATCH vacío no es un no-op silencioso, es un error de
+         *     schema.
+         *
+         *     `completeOnboarding: true` baja `onboarding_pending` y publica el perfil en
+         *     discovery; el cliente lo manda cuando el formulario está completo. Sin ese
+         *     flag, el perfil sigue fuera de discovery aunque tenga datos.
+         */
+        ProfileUpdate: {
+            nickname?: string;
+            statusText?: string;
+            bioText?: string;
+            gender?: components["schemas"]["Gender"];
+            seeks?: components["schemas"]["Seek"][];
+            offers?: components["schemas"]["Offer"][];
+            /** @description Handle sin `@`, mismas reglas que el catálogo. */
+            instagramHandle?: string;
+            /**
+             * @description `true` = el perfil ya tiene lo mínimo para publicarse. El server baja
+             *     `onboarding_pending`; `false` no lo vuelve a subir.
+             */
+            completeOnboarding?: boolean;
+        };
     };
     responses: {
         /**
@@ -2203,14 +2378,11 @@ export interface components {
             };
         };
         /**
-         * @description El pedido choca con el estado del slot demo (`PROFILE_IN_USE`). En
-         *     `POST /auth/demo-session` es un slot que ya ocupa otra sesión viva: el
-         *     claim no desaloja, así que el cliente tiene que elegir otro o pedir el
-         *     takeover. En `POST /auth/takeover` es un pedido sobre el slot que ya
-         *     ocupa la propia sesión que llama: no hay nada que desalojar y reemitir el
-         *     token apagaría la credencial en uso.
+         * @description Falta la credencial o el JWT venció (`UNAUTHENTICATED`). Es el 401 de toda
+         *     operation que autentica con `demoSession`; el ticket de stream tiene su
+         *     propio 401 porque sus dos códigos no existen fuera de `GET /events`.
          */
-        "responses-Conflict": {
+        "responses-Unauthorized": {
             headers: {
                 [name: string]: unknown;
             };
@@ -2231,11 +2403,14 @@ export interface components {
             };
         };
         /**
-         * @description Falta la credencial o el JWT venció (`UNAUTHENTICATED`). Es el 401 de toda
-         *     operation que autentica con `demoSession`; el ticket de stream tiene su
-         *     propio 401 porque sus dos códigos no existen fuera de `GET /events`.
+         * @description El pedido choca con el estado del slot demo (`PROFILE_IN_USE`). En
+         *     `POST /auth/demo-session` es un slot que ya ocupa otra sesión viva: el
+         *     claim no desaloja, así que el cliente tiene que elegir otro o pedir el
+         *     takeover. En `POST /auth/takeover` es un pedido sobre el slot que ya
+         *     ocupa la propia sesión que llama: no hay nada que desalojar y reemitir el
+         *     token apagaría la credencial en uso.
          */
-        "responses-Unauthorized": {
+        "responses-Conflict": {
             headers: {
                 [name: string]: unknown;
             };
@@ -2550,6 +2725,41 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    loginWithGoogle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoogleLoginRequest"];
+            };
+        };
+        responses: {
+            /** @description Sesión de cuenta abierta. El token viaja sólo en el body. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountSession"];
+                };
+            };
+            401: components["responses"]["responses-Unauthorized"];
+            422: components["responses"]["responses-Unprocessable"];
+            /** @description Login con Google apagado (falta `GOOGLE_CLIENT_IDS`). */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     createDemoSession: {
         parameters: {
             query?: never;
@@ -3141,6 +3351,34 @@ export interface operations {
             };
             401: components["responses"]["responses-Unauthorized"];
             404: components["responses"]["responses-ProfileNotFound"];
+            500: components["responses"]["responses-Internal"];
+        };
+    };
+    updateSelfProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileUpdate"];
+            };
+        };
+        responses: {
+            /** @description Perfil actualizado, con la forma de `SelfProfile`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelfProfile"];
+                };
+            };
+            401: components["responses"]["responses-Unauthorized"];
+            404: components["responses"]["responses-ProfileNotFound"];
+            422: components["responses"]["responses-Unprocessable"];
             500: components["responses"]["responses-Internal"];
         };
     };
