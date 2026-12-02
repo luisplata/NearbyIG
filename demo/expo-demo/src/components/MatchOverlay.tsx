@@ -23,7 +23,7 @@ export function MatchOverlay({
   return (
     <View style={styles.layer} accessibilityViewIsModal accessibilityLabel={fmt('match.title')}>
       <View style={styles.card}>
-        <Avatar photoId={profile.photoId} size={96} semanticLabel={profile.nickname} />
+        <Avatar photoId={profile.photoId} photoUrl={profile.photoUrl} size={96} semanticLabel={profile.nickname} />
         <Text style={[text.display, styles.center]}>{fmt('match.title')}</Text>
         <Text style={[text.body, styles.center, { color: colors.muted }]}>
           {fmt('match.subtitle', { name: profile.nickname })}

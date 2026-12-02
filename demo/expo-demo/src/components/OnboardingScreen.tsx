@@ -18,24 +18,38 @@ import { Chip } from './Chip';
  * excluye hasta que esto se complete. Publicar un perfil vacío sería mostrarte
  * sin decir para qué estás.
  */
+export type InitialProfile = {
+  nickname: string;
+  statusText?: string;
+  bioText?: string;
+  gender?: Gender;
+  seeks: Seek[];
+  offers: Offer[];
+  instagramHandle?: string;
+};
+
 export function OnboardingScreen({
-  initialNickname,
+  initial,
+  mode = 'onboarding',
   busy,
   error,
   onSubmit,
+  onCancel,
 }: {
-  initialNickname: string;
+  initial?: InitialProfile;
+  mode?: 'onboarding' | 'edit';
   busy: boolean;
   error: string | null;
   onSubmit: (patch: ProfileUpdate) => void;
+  onCancel?: () => void;
 }) {
-  const [nickname, setNickname] = useState(initialNickname);
-  const [statusText, setStatusText] = useState('');
-  const [bioText, setBioText] = useState('');
-  const [instagramHandle, setInstagramHandle] = useState('');
-  const [gender, setGender] = useState<Gender | null>(null);
-  const [seeks, setSeeks] = useState<Seek[]>(['coffee']);
-  const [offers, setOffers] = useState<Offer[]>(['design']);
+  const [nickname, setNickname] = useState(initial?.nickname ?? '');
+  const [statusText, setStatusText] = useState(initial?.statusText ?? '');
+  const [bioText, setBioText] = useState(initial?.bioText ?? '');
+  const [instagramHandle, setInstagramHandle] = useState(initial?.instagramHandle ?? '');
+  const [gender, setGender] = useState<Gender | null>(initial?.gender ?? null);
+  const [seeks, setSeeks] = useState<Seek[]>(initial?.seeks ?? ['coffee']);
+  const [offers, setOffers] = useState<Offer[]>(initial?.offers ?? ['design']);
 
   const valid =
     nickname.trim().length > 0 && gender !== null && seeks.length > 0 && offers.length > 0;
@@ -56,7 +70,7 @@ export function OnboardingScreen({
       gender: gender as Gender,
       seeks,
       offers,
-      completeOnboarding: true,
+      ...(mode === 'onboarding' ? { completeOnboarding: true } : {}),
     });
   };
 
@@ -66,7 +80,7 @@ export function OnboardingScreen({
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
     >
-      <Text style={styles.title}>Completá tu perfil</Text>
+      <Text style={styles.title}>{mode === 'edit' ? 'Editar perfil' : 'Completá tu perfil'}</Text>
       <Text style={styles.subtitle}>
         Dos campos son los importantes: qué buscás y qué ofrecés. Eso es lo que ve alguien cuando
         estás cerca.
@@ -159,14 +173,19 @@ export function OnboardingScreen({
 
       <View style={styles.actions}>
         <Button
-          label={busy ? 'Publicando…' : 'Publicar mi perfil'}
+          label={busy ? 'Guardando…' : mode === 'edit' ? 'Guardar cambios' : 'Publicar mi perfil'}
           onPress={submit}
           disabled={!valid || busy}
           fullWidth
         />
+        {onCancel === undefined ? null : (
+          <Button label="Cancelar" variant="ghost" fullWidth onPress={onCancel} disabled={busy} />
+        )}
       </View>
       <Text style={styles.hint}>
-        Hasta que publiques, tu perfil no aparece en el radar de los demás.
+        {mode === 'edit'
+          ? 'Los cambios se ven en tu tarjeta y en el radar.'
+          : 'Hasta que publiques, tu perfil no aparece en el radar de los demás.'}
       </Text>
     </ScrollView>
   );

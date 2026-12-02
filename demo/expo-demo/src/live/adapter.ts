@@ -54,6 +54,7 @@ export function toUiProfile(row: LiveProfileRow): UiProfile | null {
     distanceM: Math.round(row.distanceM),
     bearingDeg: ((Math.round(row.bearingDeg) % 360) + 360) % 360,
     photoId: row.photoId,
+    ...(row.photoUrl === undefined || row.photoUrl === '' ? {} : { photoUrl: row.photoUrl }),
     instagramHandle: row.instagramHandle,
     statusKey: row.statusKey,
     bioKey: row.bioKey,
@@ -88,6 +89,7 @@ export type SelfView = {
   nickname: string;
   initials: string;
   photoId: string;
+  photoUrl?: string;
   /** `null` si el backend devolvió una intención fuera del vocabulario. */
   intention: Intention | null;
   seeks: readonly Seek[];
@@ -111,6 +113,7 @@ export function toSelfView(row: LiveProfileRow | null): SelfView | null {
     nickname: row.nickname,
     initials: row.initials,
     photoId: row.photoId,
+    ...(row.photoUrl === undefined || row.photoUrl === '' ? {} : { photoUrl: row.photoUrl }),
     intention: isIntention(row.intention) ? row.intention : null,
     seeks: (row.seeks ?? []).filter(isSeek),
     offers: (row.offers ?? []).filter(isOffer),

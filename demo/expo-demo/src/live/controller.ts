@@ -25,6 +25,7 @@ import type { GeoPoint, GeoRequestOptions, GeoResult } from './geolocation';
 import { TRACK_OPTIONS } from './geolocation';
 import { newPendingPeers, toPingRows } from './pings';
 import { regionForZone } from './regions';
+import { clearSession, saveSession } from './sessionStore';
 import { movedEnough } from './track';
 import {
   emptyLiveState,
@@ -249,6 +250,10 @@ export type LiveController = {
   start(): Promise<boolean>;
   /** `POST /auth/google`: abre una sesión de cuenta real y escribe la presencia. */
   loginWithGoogle(idToken: string): Promise<LoginResult>;
+  /** Restaura una sesión persistida al recargar; no abre una sesión nueva. */
+  resume(session: LiveState['session']): Promise<boolean>;
+  /** `DELETE /me`: borra la cuenta y deja la UI sin sesión. */
+  deleteAccount(): Promise<LiveActionResult>;
   /** `PATCH /me`: onboarding/edición. Actualiza `self` y baja la bandera. */
   updateMe(patch: ProfileUpdate): Promise<LiveActionResult>;
   stop(): Promise<void>;
@@ -1770,6 +1775,13 @@ export function createLiveController(ports: LiveControllerPorts): LiveController
     log(
       `[geo] session region=${session.regionKey} slot=${session.demoSlot ?? 'invitado'} profile=${session.profileId}`,
     );
+    // Una cuenta real no tiene presencia demo: el gate de ubicación pide GPS.
+    // Un invitado (sourceType guest) sigue el camino demo de siempre.
+    if (session.demoSlot === null && session.sourceType === 'human') {
+      set({ status: 'idle', location: null, point: null });
+      void refreshRows().then(loadSelf);
+      return true;
+    }
     try {
       const target: PresenceTarget = geoPoint === null ? { demoZoneKey: zoneKey } : { point: geoPoint };
       // Una sesión nueva nace `visible`: la elección persistida se reaplica acá,
@@ -1850,6 +1862,7 @@ export function createLiveController(ports: LiveControllerPorts): LiveController
         api.setToken(session.token);
         set({ session, zoneKey, zonePrompt: null });
         await activateSession(session, zoneKey, null);
+        saveSession(session);
         return { ok: true, code: null, onboardingRequired: session.onboardingRequired === true };
       } catch (error) {
         failures = 0;
@@ -1887,6 +1900,29 @@ export function createLiveController(ports: LiveControllerPorts): LiveController
       } catch (error) {
         return { ok: false, code: error instanceof LiveApiError ? error.code : null };
       }
+    },
+    resume: async (session) => {
+      if (session === null || settings === null || api === null) return false;
+      const zoneKey = session.regionKey === 'co' ? 'bogota' : 'cdmx';
+      applyZone(zoneKey);
+      api.setToken(session.token);
+      set({ session, zoneKey, zonePrompt: null, status: 'idle' });
+      return activateSession(session, zoneKey, null);
+    },
+    deleteAccount: async () => {
+      if (api === null) return { ok: false, code: 'unconfigured' };
+      try {
+        await api.deleteMe();
+      } catch (error) {
+        return { ok: false, code: error instanceof LiveApiError ? error.code : null };
+      }
+      clearSession();
+      await closeSession(true);
+      zone = null;
+      state = emptyLiveState();
+      notify();
+      emitDataset();
+      return { ok: true, code: null };
     },
     stop: async () => {
       const hadSession = state.session !== null;
@@ -1933,6 +1969,12 @@ export function createLiveController(ports: LiveControllerPorts): LiveController
       if (current === null) {
         applyZone(zoneKey);
         await openSessionWith(zoneKey, geo.point);
+        return;
+      }
+      if (current.demoSlot === null && current.sourceType === 'human' && current.regionKey !== regionKey) {
+        // Una cuenta no cambia de región como un slot demo: su perfil vive en
+        // una región. Fuera de ella no hay radar, no se abre una sesión nueva.
+        set({ zonePrompt: 'outside-zone', point: null });
         return;
       }
       if (current.regionKey !== regionKey) {

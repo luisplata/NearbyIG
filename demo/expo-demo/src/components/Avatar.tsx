@@ -1,4 +1,5 @@
-import { View } from 'react-native';
+import { useState } from 'react';
+import { Image, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
 
 import { photoMap, fallbackPhoto } from '../generated/photoMap';
@@ -8,6 +9,8 @@ import { colors, fontFamily } from '../theme/theme';
 export type AvatarProps = {
   photoId: string;
   size: number;
+  /** Foto real de una cuenta (Google); si falla, cae al avatar procedural. */
+  photoUrl?: string;
   renderState?: AvatarRenderState;
   semanticLabel?: string;
 };
@@ -19,9 +22,17 @@ const specs = photoMap as Record<string, (typeof photoMap)[keyof typeof photoMap
  * translúcidos derivados del `seed` + iniciales. `blurred` es una variante de
  * render (sin `filter: blur`, que RNW no garantiza), no un archivo de imagen.
  */
-export function Avatar({ photoId, size, renderState = 'blurred', semanticLabel }: AvatarProps) {
+export function Avatar({
+  photoId,
+  size,
+  photoUrl,
+  renderState = 'blurred',
+  semanticLabel,
+}: AvatarProps) {
   const spec = specs[photoId] ?? fallbackPhoto;
   const clear = renderState === 'clear';
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const showPhoto = photoUrl !== undefined && photoUrl !== '' && failedUrl !== photoUrl;
   const rx = spec.shape === 'circle' ? 50 : 28;
   const gradientId = `avatar-${photoId}-${clear ? 'clear' : 'blurred'}`;
   const stops: readonly string[] = spec.gradient;
@@ -35,6 +46,14 @@ export function Avatar({ photoId, size, renderState = 'blurred', semanticLabel }
       importantForAccessibility={semanticLabel === undefined ? 'no-hide-descendants' : 'auto'}
       style={{ width: size, height: size }}
     >
+      {showPhoto ? (
+        <Image
+          source={{ uri: photoUrl }}
+          style={{ width: size, height: size, borderRadius: size / 2 }}
+          resizeMode="cover"
+          onError={() => setFailedUrl(photoUrl)}
+        />
+      ) : (
       <Svg width={size} height={size} viewBox="0 0 100 100">
         <Defs>
           <LinearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
@@ -77,6 +96,7 @@ export function Avatar({ photoId, size, renderState = 'blurred', semanticLabel }
         )}
         <Rect x="0.5" y="0.5" width="99" height="99" rx={rx} fill="none" stroke={colors.border} strokeWidth="1" />
       </Svg>
+      )}
     </View>
   );
 }

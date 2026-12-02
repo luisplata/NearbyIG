@@ -151,6 +151,15 @@ export class PresenceService {
   async update(session: AuthContext, body: unknown): Promise<PresenceState> {
     const update = parsePresenceUpdate(body);
 
+    // Una cuenta real no tiene zona demo: su presencia sale de un punto GPS.
+    // El chequeo vive en el server porque la UI no es una autoridad.
+    if (session.accountId != null && update.kind === 'zone') {
+      throw new AppProblemError(
+        'LOCATION_REQUIRED',
+        'Una cuenta real sólo registra presencia con `point`; `demoZoneKey` es para la demo.',
+      );
+    }
+
     // `404 PROFILE_NOT_FOUND` del contrato: la sesión es válida pero su perfil
     // ya no está en el catálogo (se regeneró el seed debajo). Un invitado no
     // está en `profiles` por diseño, así que el chequeo no lo alcanza.

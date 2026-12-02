@@ -137,6 +137,7 @@ export function ProfileScreen() {
       <View style={styles.center}>
         <Avatar
           photoId={profile.photoId}
+          photoUrl={profile.photoUrl}
           size={120}
           renderState={avatarState(state, profile.id)}
           semanticLabel={profile.nickname}

@@ -9,6 +9,7 @@ import { FilterSheet } from './components/FilterSheet';
 import { CountBadge, IconButton } from './components/IconButton';
 import { GhostBanner } from './components/GhostBanner';
 import { GoogleAuthScreen } from './components/GoogleAuthScreen';
+import { LocationGate } from './components/LocationGate';
 import { OnboardingScreen } from './components/OnboardingScreen';
 import { LiveBar } from './components/LiveBar';
 import { MatchOverlay } from './components/MatchOverlay';
@@ -261,11 +262,30 @@ function DemoShell() {
     );
   }
 
+  const session = live.state.session;
+  const isAccount =
+    session !== null && session.demoSlot === null && session.sourceType === 'human';
+  if (isAccount && live.state.location !== 'gps') {
+    return (
+      <DemoFrame>
+        <LocationGate
+          reason={live.state.zonePrompt}
+          onRequest={live.requestLocation}
+          onLogout={() => void live.logout()}
+        />
+      </DemoFrame>
+    );
+  }
+
   if (live.state.session?.onboardingRequired === true) {
     return (
       <DemoFrame>
         <OnboardingScreen
-          initialNickname={live.state.self?.nickname ?? ''}
+          initial={{
+            nickname: live.state.self?.nickname ?? '',
+            seeks: ['coffee'],
+            offers: ['design'],
+          }}
           busy={onboardingBusy}
           error={onboardingError}
           onSubmit={handleOnboarding}

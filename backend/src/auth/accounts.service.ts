@@ -162,7 +162,7 @@ export class AccountsService {
     client: PoolClient,
     accountId: string,
     regionKey: string,
-    identity: { name: string; email: string },
+    identity: { name: string; email: string; picture: string | null },
   ): Promise<AccountProfileRow> {
     const existing = await client.query<AccountProfileRow>(
       'SELECT region_key, profile_id, onboarding_pending FROM profiles WHERE account_id = $1',
@@ -176,14 +176,14 @@ export class AccountsService {
       `INSERT INTO profiles (
          region_key, profile_id, demo_slot, source_type, nickname, initials, intention,
          seeks, offers, gender, verified, online, distance_m, bearing_deg,
-         photo_id, instagram_handle, status_key, bio_key, account_id, onboarding_pending
+         photo_id, instagram_handle, status_key, bio_key, photo_url, account_id, onboarding_pending
        )
        VALUES ($1, $2, NULL, 'human', $3, $4, 'networking',
                ARRAY['coffee'], ARRAY['design'], 'nonbinary', false, false, 1000, 0,
-               'ph01', 'nearby.user', 'status.p02', 'bio.p02', $5, true)
+               'ph01', 'nearby.user', 'status.p02', 'bio.p02', $5, $6, true)
        ON CONFLICT (account_id) DO NOTHING
        RETURNING region_key, profile_id, onboarding_pending`,
-      [regionKey, profileIdFor(), nickname, initialsOf(nickname), accountId],
+      [regionKey, profileIdFor(), nickname, initialsOf(nickname), identity.picture, accountId],
     );
     const created = rows[0];
     if (created !== undefined) return created;

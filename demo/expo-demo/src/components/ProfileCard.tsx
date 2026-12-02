@@ -60,7 +60,7 @@ export function ProfileCard({
           importantForAccessibility="no-hide-descendants"
           style={styles.content}
         >
-          <Avatar photoId={profile.photoId} size={52} renderState={renderState} />
+          <Avatar photoId={profile.photoId} photoUrl={profile.photoUrl} size={52} renderState={renderState} />
           <View style={styles.body}>
             <View style={styles.nameRow}>
               <Text numberOfLines={1} style={styles.name}>

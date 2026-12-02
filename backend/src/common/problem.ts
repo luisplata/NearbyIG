@@ -15,6 +15,7 @@ export type ErrorCode =
   | 'CHAT_BLOCKED'
   | 'PING_FORBIDDEN'
   | 'PROFILE_REQUIRED'
+  | 'LOCATION_REQUIRED'
   | 'PROFILE_NOT_FOUND'
   | 'MATCH_NOT_FOUND'
   | 'PING_NOT_FOUND'
@@ -41,6 +42,7 @@ export const ERROR_STATUS: Readonly<Record<ErrorCode, number>> = {
   CHAT_BLOCKED: 403,
   PING_FORBIDDEN: 403,
   PROFILE_REQUIRED: 403,
+  LOCATION_REQUIRED: 403,
   PROFILE_NOT_FOUND: 404,
   MATCH_NOT_FOUND: 404,
   PING_NOT_FOUND: 404,
@@ -67,6 +69,7 @@ const TITLE: Readonly<Record<ErrorCode, string>> = {
   CHAT_BLOCKED: 'Chat blocked',
   PING_FORBIDDEN: 'Ping forbidden',
   PROFILE_REQUIRED: 'Profile required',
+  LOCATION_REQUIRED: 'Location required',
   PROFILE_NOT_FOUND: 'Profile not found',
   MATCH_NOT_FOUND: 'Match not found',
   PING_NOT_FOUND: 'Ping not found',

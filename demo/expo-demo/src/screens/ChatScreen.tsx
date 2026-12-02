@@ -55,7 +55,7 @@ function MockChat() {
   return (
     <View style={styles.root}>
       <View style={styles.header}>
-        <Avatar photoId={profile.photoId} size={44} renderState={avatarState(state, chatId)} />
+        <Avatar photoId={profile.photoId} photoUrl={profile.photoUrl} size={44} renderState={avatarState(state, chatId)} />
         <View style={styles.headerText}>
           <Text numberOfLines={1} style={[text.title, { fontSize: fontSize[2] }]}>
             {profile.nickname}

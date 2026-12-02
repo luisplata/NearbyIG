@@ -93,3 +93,28 @@ me:
       '500':
         $ref: '../openapi.yaml#/components/responses/Internal'
     x-implementation-sprint: 1
+
+  delete:
+    operationId: deleteSelfAccount
+    summary: Elimina la cuenta y el perfil de la propia sesión
+    description: |
+      Borra la cuenta real y su perfil. Revoca todas las sesiones de la cuenta,
+      saca el perfil de discovery y elimina la fila de `profiles` y `accounts`
+      en una transacción. Es la operación que respalda "Eliminar mi cuenta" de
+      la política de privacidad y de Play.
+
+      **Una sesión demo no tiene cuenta.** Un perfil de catálogo no se borra
+      desde acá: el cliente demo usa `POST /demo/reset/self`. La respuesta es
+      `404 PROFILE_NOT_FOUND` (no hay cuenta que borrar).
+    tags:
+      - profiles
+    responses:
+      '204':
+        description: Cuenta y perfil eliminados. Sin body.
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '404':
+        $ref: '../openapi.yaml#/components/responses/ProfileNotFound'
+      '500':
+        $ref: '../openapi.yaml#/components/responses/Internal'
+    x-implementation-sprint: 1

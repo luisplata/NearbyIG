@@ -18,6 +18,7 @@ ErrorCode:
     - CHAT_BLOCKED
     - PING_FORBIDDEN
     - PROFILE_REQUIRED
+    - LOCATION_REQUIRED
     # 404 — recurso
     - PROFILE_NOT_FOUND
     - MATCH_NOT_FOUND
@@ -41,7 +42,7 @@ ErrorCode:
     - INTERNAL
     - NOT_IMPLEMENTED
   description: |
-    Motivo del error, cerrado a estos 23 valores. `code` es el discriminante
+    Motivo del error, cerrado a estos 24 valores. `code` es el discriminante
     estable: el cliente decide con él, nunca con `title` ni con `detail` (esos
     son texto para humanos, traducible y variable).
 
@@ -60,6 +61,7 @@ ErrorCode:
     CHAT_BLOCKED: 403
     PING_FORBIDDEN: 403
     PROFILE_REQUIRED: 403
+    LOCATION_REQUIRED: 403
     PROFILE_NOT_FOUND: 404
     MATCH_NOT_FOUND: 404
     PING_NOT_FOUND: 404

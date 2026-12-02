@@ -66,7 +66,7 @@ const CATALOG_ONLY = ['demoSlot', 'regionKey', 'sourceType'];
  */
 const RESPONSE_ONLY = ['inUse'];
 /** Campos de respuesta opcionales: texto libre de cuentas; el catálogo no los tiene. */
-const OPTIONAL_RESPONSE_ONLY = ['statusText', 'bioText'];
+const OPTIONAL_RESPONSE_ONLY = ['photoUrl', 'statusText', 'bioText'];
 
 const PROFILE_FIELDS = [...MAPPING.map((entry) => entry.profile), ...CATALOG_ONLY].sort();
 const REGIONS = { mx, co };
