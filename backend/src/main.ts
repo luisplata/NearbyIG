@@ -46,7 +46,7 @@ async function bootstrap(): Promise<void> {
           isAllowedCorsOrigin(origin, config.corsAllowedOrigins, config.corsAllowTunnelOrigins);
         callback(null, allowed);
       },
-      methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+      methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowedHeaders: [
         'authorization',
         'content-type',
