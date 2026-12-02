@@ -83,6 +83,12 @@ export interface AppConfig {
    * tiempo, no por comportamiento. En producción es el valor del contrato.
    */
   readonly demoResetMinIntervalMs: number;
+  /**
+   * Client IDs de Google aceptados como `aud` del ID token. Lista vacía =
+   * login con Google apagado: `POST /auth/google` responde 501 y la demo sigue
+   * entrando por slots. No es un secreto: viaja en el bundle del cliente.
+   */
+  readonly googleClientIds: readonly string[];
 }
 
 export const DEV_JWT_SECRET = 'dev-only-insecure-jwt-secret-change-me';
@@ -202,6 +208,28 @@ function parseCorsOrigins(raw: string | undefined, isProduction: boolean): reado
   return origins;
 }
 
+/**
+ * `GOOGLE_CLIENT_IDS` → allowlist de audiences. Un client ID de Google termina
+ * en `.apps.googleusercontent.com`; cualquier otra cosa es un typo que haría
+ * fallar todos los logins con un 401 opaco, así que se rechaza al boot.
+ */
+function parseGoogleClientIds(raw: string | undefined): readonly string[] {
+  const value = raw?.trim() ?? '';
+  if (value === '') return [];
+  const ids = value
+    .split(',')
+    .map((id) => id.trim())
+    .filter((id) => id !== '');
+  for (const id of ids) {
+    if (!/^[0-9]+-[a-z0-9_-]+\.apps\.googleusercontent\.com$/i.test(id)) {
+      throw new Error(
+        `GOOGLE_CLIENT_IDS tiene un id inválido: "${id}". Debe terminar en .apps.googleusercontent.com.`,
+      );
+    }
+  }
+  return ids;
+}
+
 function parseInteger(name: string, raw: string | undefined, fallback: number, min: number, max: number): number {
   if (raw === undefined || raw.trim() === '') return fallback;
   const value = Number(raw);
@@ -260,5 +288,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
           3_600_000,
         )
       : 0,
+    googleClientIds: parseGoogleClientIds(env.GOOGLE_CLIENT_IDS),
   };
 }

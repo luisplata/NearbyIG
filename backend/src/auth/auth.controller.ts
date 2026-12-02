@@ -1,14 +1,16 @@
 import { Body, Controller, Header, HttpCode, Post, UseGuards } from '@nestjs/common';
+import { AccountsService } from './accounts.service';
 import { AuthService } from './auth.service';
 import { CurrentSession } from './current-session.decorator';
 import { DemoSessionGuard } from './demo-session.guard';
 import { StreamTicketsService } from './stream-tickets.service';
 import { TeardownSessionGuard } from './teardown-session.guard';
-import type { AuthContext, DemoSession, StreamTicket } from './session.types';
+import type { AccountSession, AuthContext, DemoSession, StreamTicket } from './session.types';
 
 /**
  * Superficie de auth de Sprint 1, tal como la declara `contract/paths/auth.yaml`:
  *
+ *   POST /auth/google         pública, 200 `AccountSession` (login real)
  *   POST /auth/demo-session   pública, 201 `DemoSession` (claim de slot)
  *   POST /auth/takeover       `demoSession`, 200 `DemoSession` (desalojo explícito)
  *   POST /auth/logout         `demoSession`, 204, idempotente
@@ -22,10 +24,23 @@ import type { AuthContext, DemoSession, StreamTicket } from './session.types';
 export class AuthController {
   constructor(
     private readonly auth: AuthService,
+    private readonly accounts: AccountsService,
     private readonly streamTickets: StreamTicketsService,
   ) {}
 
-  /** `security: []` en el contrato: es la única operation pública. */
+  /**
+   * `POST /auth/google`: login real. Público por definición (todavía no hay
+   * sesión). El ID token de Google se verifica contra `GOOGLE_CLIENT_IDS`; sin
+   * esa config, el verifier responde 501 y la demo sigue por slots.
+   */
+  @Post('google')
+  @HttpCode(200)
+  @Header('cache-control', 'no-store')
+  loginWithGoogle(@Body() body: unknown): Promise<AccountSession> {
+    return this.accounts.loginWithGoogle(body);
+  }
+
+  /** `security: []` en el contrato: es la única operation pública junto a Google. */
   @Post('demo-session')
   @HttpCode(201)
   @Header('cache-control', 'no-store')

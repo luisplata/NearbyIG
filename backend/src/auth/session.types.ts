@@ -13,6 +13,15 @@ export interface DemoSession {
 }
 
 /**
+ * Sesión de una cuenta real (`POST /auth/google`). Misma forma que la demo más
+ * `onboardingRequired`: el cliente necesita saber si tiene que abrir el
+ * formulario antes de aparecer en discovery.
+ */
+export interface AccountSession extends DemoSession {
+  readonly onboardingRequired: boolean;
+}
+
+/**
  * Lo que devuelve `POST /auth/stream-ticket` (`StreamTicket`): valor opaco y
  * vencimiento absoluto. El valor no se persiste (sólo su hash) y no se loguea.
  */
@@ -28,6 +37,8 @@ export interface AuthContext {
   readonly profileId: string;
   readonly demoSlot: number | null;
   readonly sourceType: SourceType;
+  /** `null` para una sesión demo; el id de la cuenta para una sesión real. */
+  readonly accountId?: string | null;
 }
 
 export interface AuthenticatedRequest {

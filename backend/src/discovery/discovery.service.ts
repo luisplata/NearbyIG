@@ -186,8 +186,9 @@ export class DiscoveryService {
             AND p.expires_at > now()
        ), humans AS (
          SELECT p.profile_id, p.region_key, p.demo_slot, p.source_type,
-                p.nickname, p.initials, p.intention, p.gender, p.verified,
+                p.nickname, p.initials, p.intention, p.seeks, p.offers, p.gender, p.verified,
                 p.photo_id, p.instagram_handle, p.status_key, p.bio_key,
+                p.status_text, p.bio_text,
                 pos.point
            FROM profiles p
            -- Presencia viva del perfil, en su región y con zona: sin zona la
@@ -225,6 +226,7 @@ export class DiscoveryService {
            ) pos ON true
           WHERE p.region_key = (SELECT region_key FROM observer)
             AND p.source_type = 'human'
+            AND p.onboarding_pending = false
             AND p.profile_id <> $2
             -- Bloqueo (v0.5): desaparece en las dos direcciones. El bloqueo
             -- ajeno es invisible para el bloqueado, pero el efecto no.
@@ -239,7 +241,8 @@ export class DiscoveryService {
             )
        )
        SELECT r.profile_id, r.region_key, r.demo_slot, r.source_type,
-              r.nickname, r.initials, r.intention, r.gender, r.verified,
+              r.nickname, r.initials, r.intention, r.seeks, r.offers, r.gender, r.verified,
+              r.status_text, r.bio_text,
               -- Toda fila existe porque hay una presencia viva del perfil: lo
               -- visible está online por construcción.
               true AS online,

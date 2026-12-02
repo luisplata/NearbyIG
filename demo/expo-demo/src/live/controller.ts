@@ -9,6 +9,7 @@ import {
   type FetchLike,
   type LiveApi,
   type PresenceTarget,
+  type ProfileUpdate,
 } from './api';
 import {
   emptyChat,
@@ -114,6 +115,13 @@ export type EventSourceLike = {
 };
 
 export type LiveActionResult = { ok: boolean; code: string | null };
+
+/** Resultado del login real: el cliente decide si abre el onboarding. */
+export type LoginResult = {
+  ok: boolean;
+  code: string | null;
+  onboardingRequired: boolean;
+};
 
 /**
  * Resultado de una acción de ping. `status` es lo que el server dejó: `pending`
@@ -239,6 +247,10 @@ export type LiveController = {
   subscribe(listener: () => void): () => void;
   /** `false` si no se pudo abrir (sin zona, sin API): la UI se queda con el dataset. */
   start(): Promise<boolean>;
+  /** `POST /auth/google`: abre una sesión de cuenta real y escribe la presencia. */
+  loginWithGoogle(idToken: string): Promise<LoginResult>;
+  /** `PATCH /me`: onboarding/edición. Actualiza `self` y baja la bandera. */
+  updateMe(patch: ProfileUpdate): Promise<LiveActionResult>;
   stop(): Promise<void>;
   refresh(): Promise<void>;
   /**
@@ -1742,6 +1754,19 @@ export function createLiveController(ports: LiveControllerPorts): LiveController
     applyZone(zoneKey);
     api.setToken(session.token);
     set({ session, zoneKey, zonePrompt: null });
+    return activateSession(session, zoneKey, geoPoint);
+  };
+
+  /**
+   * Todo lo que sigue a tener una sesión: presencia, primera foto, stream y
+   * latidos. Lo comparten el arranque demo y el login real; la única diferencia
+   * es de dónde salió el token.
+   */
+  const activateSession = async (
+    session: NonNullable<LiveState['session']>,
+    zoneKey: string,
+    geoPoint: GeoPoint | null,
+  ): Promise<boolean> => {
     log(
       `[geo] session region=${session.regionKey} slot=${session.demoSlot ?? 'invitado'} profile=${session.profileId}`,
     );
@@ -1806,6 +1831,62 @@ export function createLiveController(ports: LiveControllerPorts): LiveController
         return false;
       }
       return openSessionWith(zone, null);
+    },
+    loginWithGoogle: async (idToken) => {
+      if (settings === null || api === null) {
+        set({ status: 'offline', transport: 'none', notice: 'unconfigured' });
+        return { ok: false, code: 'unconfigured', onboardingRequired: false };
+      }
+      const zoneKey = zone ?? ports.initialZoneKey ?? 'cdmx';
+      const regionKey = regionForZone(zoneKey);
+      if (regionKey === null) {
+        set({ status: 'needs-zone', transport: 'none', zonePrompt: 'initial' });
+        return { ok: false, code: 'ZONE_UNKNOWN', onboardingRequired: false };
+      }
+      set({ status: 'connecting', transport: 'none', notice: null, error: null });
+      try {
+        const session = await api.loginWithGoogle(idToken, regionKey);
+        applyZone(zoneKey);
+        api.setToken(session.token);
+        set({ session, zoneKey, zonePrompt: null });
+        await activateSession(session, zoneKey, null);
+        return { ok: true, code: null, onboardingRequired: session.onboardingRequired === true };
+      } catch (error) {
+        failures = 0;
+        set({
+          status: 'offline',
+          transport: 'none',
+          notice: noticeFor(error),
+          error: error instanceof LiveApiError ? error.code : null,
+          session: null,
+          location: null,
+        });
+        emitDataset();
+        return {
+          ok: false,
+          code: error instanceof LiveApiError ? error.code : null,
+          onboardingRequired: false,
+        };
+      }
+    },
+    updateMe: async (patch) => {
+      if (api === null || state.session === null) {
+        return { ok: false, code: 'UNAUTHENTICATED' };
+      }
+      try {
+        const row = await api.updateMe(patch);
+        set({
+          self: row,
+          selfSource: 'me',
+          session:
+            state.session.onboardingRequired === true
+              ? { ...state.session, onboardingRequired: false }
+              : state.session,
+        });
+        return { ok: true, code: null };
+      } catch (error) {
+        return { ok: false, code: error instanceof LiveApiError ? error.code : null };
+      }
     },
     stop: async () => {
       const hadSession = state.session !== null;

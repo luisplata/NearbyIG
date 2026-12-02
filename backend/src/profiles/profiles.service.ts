@@ -18,6 +18,8 @@ export interface ProfileRow {
   nickname: string;
   initials: string;
   intention: string;
+  seeks: string[];
+  offers: string[];
   gender: string;
   verified: boolean;
   online: boolean;
@@ -28,9 +30,11 @@ export interface ProfileRow {
   instagram_handle: string;
   status_key: string;
   bio_key: string;
+  status_text: string | null;
+  bio_text: string | null;
 }
 
-/** `ProfileSummary` de `contract/schemas/profile.yaml`: 16 campos, ni uno más. */
+/** `ProfileSummary` de `contract/schemas/profile.yaml`: 18 campos, ni uno más. */
 export interface ProfileSummary {
   readonly profileId: string;
   readonly regionKey: string;
@@ -39,6 +43,8 @@ export interface ProfileSummary {
   readonly nickname: string;
   readonly initials: string;
   readonly intention: string;
+  readonly seeks: readonly string[];
+  readonly offers: readonly string[];
   readonly gender: string;
   readonly verified: boolean;
   readonly online: boolean;
@@ -49,14 +55,17 @@ export interface ProfileSummary {
   readonly instagramHandle: string;
   readonly statusKey: string;
   readonly bioKey: string;
+  readonly statusText?: string;
+  readonly bioText?: string;
 }
 
 /**
- * `SelfProfile` de `contract/schemas/profile.yaml`: once campos, ni uno más.
+ * `SelfProfile` de `contract/schemas/profile.yaml`: trece campos, ni uno más.
  *
  * No lleva `distanceM`/`bearingDeg` (no hay distancia a sí mismo), `online` (la
- * sesión está viva por construcción), `inUse` (es la propia), `gender`,
- * `verified` ni `bioKey`: el dataset tampoco se los da al `self`.
+ * sesión está viva por construcción), `inUse` (es la propia), `verified` ni
+ * `bioKey`. `statusText`/`bioText` son opcionales: solo viajan si una cuenta
+ * real los cargó.
  */
 export interface SelfProfile {
   readonly profileId: string;
@@ -66,9 +75,14 @@ export interface SelfProfile {
   readonly nickname: string;
   readonly initials: string;
   readonly intention: string;
+  readonly seeks: readonly string[];
+  readonly offers: readonly string[];
+  readonly gender: string;
   readonly photoId: string;
   readonly instagramHandle: string;
   readonly statusKey: string;
+  readonly statusText?: string;
+  readonly bioText?: string;
 }
 
 /** Fila de `profiles` para el perfil propio: la lista blanca de `SelfProfile`. */
@@ -80,9 +94,25 @@ interface SelfProfileRow {
   nickname: string;
   initials: string;
   intention: string;
+  seeks: string[];
+  offers: string[];
+  gender: string;
   photo_id: string;
   instagram_handle: string;
   status_key: string;
+  status_text: string | null;
+  bio_text: string | null;
+}
+
+export interface SelfProfileUpdate {
+  readonly nickname?: string;
+  readonly statusText?: string;
+  readonly bioText?: string;
+  readonly gender?: string;
+  readonly seeks?: readonly string[];
+  readonly offers?: readonly string[];
+  readonly instagramHandle?: string;
+  readonly completeOnboarding?: boolean;
 }
 
 export function toProfileSummary(row: ProfileRow): ProfileSummary {
@@ -94,6 +124,8 @@ export function toProfileSummary(row: ProfileRow): ProfileSummary {
     nickname: row.nickname,
     initials: row.initials,
     intention: row.intention,
+    seeks: row.seeks,
+    offers: row.offers,
     gender: row.gender,
     verified: row.verified,
     online: row.online,
@@ -104,6 +136,8 @@ export function toProfileSummary(row: ProfileRow): ProfileSummary {
     instagramHandle: row.instagram_handle,
     statusKey: row.status_key,
     bioKey: row.bio_key,
+    ...(row.status_text === null ? {} : { statusText: row.status_text }),
+    ...(row.bio_text === null ? {} : { bioText: row.bio_text }),
   };
 }
 
@@ -116,8 +150,9 @@ export class ProfilesService {
   async listByRegion(regionKey: string): Promise<ProfileSummary[]> {
     const { rows } = await this.pool.query<ProfileRow>(
       `SELECT p.profile_id, p.region_key, p.demo_slot, p.source_type, p.nickname, p.initials,
-              p.intention, p.gender, p.verified, p.online, p.distance_m, p.bearing_deg,
+              p.intention, p.seeks, p.offers, p.gender, p.verified, p.online, p.distance_m, p.bearing_deg,
               p.photo_id, p.instagram_handle, p.status_key, p.bio_key,
+              p.status_text, p.bio_text,
               -- inUse del contrato v0.2: la misma condicion que hace que un
               -- claim sobre este slot reciba 409. El índice único parcial
               -- (sessions_active_slot_key) garantiza a lo sumo una fila viva
@@ -153,7 +188,8 @@ export class ProfilesService {
   async findSelf(regionKey: string, profileId: string): Promise<SelfProfile | undefined> {
     const { rows } = await this.pool.query<SelfProfileRow>(
       `SELECT p.profile_id, p.region_key, p.demo_slot, p.source_type, p.nickname,
-              p.initials, p.intention, p.photo_id, p.instagram_handle, p.status_key
+              p.initials, p.intention, p.seeks, p.offers, p.gender,
+              p.photo_id, p.instagram_handle, p.status_key, p.status_text, p.bio_text
          FROM profiles p
         WHERE p.region_key = $1
           AND p.profile_id = $2`,
@@ -169,9 +205,84 @@ export class ProfilesService {
       nickname: row.nickname,
       initials: row.initials,
       intention: row.intention,
+      seeks: row.seeks,
+      offers: row.offers,
+      gender: row.gender,
       photoId: row.photo_id,
       instagramHandle: row.instagram_handle,
       statusKey: row.status_key,
+      ...(row.status_text === null ? {} : { statusText: row.status_text }),
+      ...(row.bio_text === null ? {} : { bioText: row.bio_text }),
     };
   }
+
+  /**
+   * `PATCH /me`: actualiza solo los campos nombrados. `completeOnboarding: true`
+   * baja la bandera que mantiene el perfil fuera de discovery; `false` no la
+   * vuelve a subir (un PATCH no puede despublicar por accidente).
+   */
+  async updateSelf(
+    regionKey: string,
+    profileId: string,
+    patch: SelfProfileUpdate,
+  ): Promise<SelfProfile | undefined> {
+    const sets: string[] = [];
+    const values: unknown[] = [];
+    let index = 1;
+
+    if (patch.nickname !== undefined) {
+      sets.push(`nickname = $${index++}`, `initials = $${index++}`);
+      values.push(patch.nickname, initialsOf(patch.nickname));
+    }
+    if (patch.statusText !== undefined) {
+      sets.push(`status_text = $${index++}`);
+      values.push(patch.statusText);
+    }
+    if (patch.bioText !== undefined) {
+      sets.push(`bio_text = $${index++}`);
+      values.push(patch.bioText);
+    }
+    if (patch.gender !== undefined) {
+      sets.push(`gender = $${index++}`);
+      values.push(patch.gender);
+    }
+    if (patch.seeks !== undefined) {
+      sets.push(`seeks = $${index++}`);
+      values.push(patch.seeks);
+    }
+    if (patch.offers !== undefined) {
+      sets.push(`offers = $${index++}`);
+      values.push(patch.offers);
+    }
+    if (patch.instagramHandle !== undefined) {
+      sets.push(`instagram_handle = $${index++}`);
+      values.push(patch.instagramHandle);
+    }
+    if (patch.completeOnboarding === true) {
+      sets.push('onboarding_pending = false');
+    }
+
+    sets.push('updated_at = now()');
+    values.push(regionKey, profileId);
+    const { rowCount } = await this.pool.query(
+      `UPDATE profiles
+          SET ${sets.join(', ')}
+        WHERE region_key = $${index++}
+          AND profile_id = $${index}`,
+      values,
+    );
+    if (rowCount === 0) return undefined;
+    return this.findSelf(regionKey, profileId);
+  }
+}
+
+/** Dos iniciales en mayúscula; misma regla que el alta de cuenta. */
+function initialsOf(nickname: string): string {
+  const letters = nickname
+    .split(/\s+/)
+    .map((part) => part.replace(/[^\p{L}]/gu, ''))
+    .filter((part) => part !== '')
+    .map((part) => part[0]?.toUpperCase() ?? '');
+  const initials = letters.slice(0, 2).join('');
+  return initials.length === 2 ? initials : 'NB';
 }

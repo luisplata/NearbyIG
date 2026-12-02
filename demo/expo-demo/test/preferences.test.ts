@@ -190,6 +190,8 @@ describe('storage de preferencias', () => {
       initials: 'NI',
       gender: 'female',
       intention: 'networking',
+      seeks: ['app_partner'],
+      offers: ['design'],
       verified: true,
       online: true,
       distanceM: 320,

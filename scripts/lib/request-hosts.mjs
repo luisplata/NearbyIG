@@ -8,6 +8,7 @@
  *
  *  1. `ALLOWED_REQUEST_HOSTS` — la lista blanca de hosts que pueden aparecer en
  *     posición pedible. Es el conjunto exacto que exige `assemble-site --strict`.
+ *     Son dos desde el login con Google: el basemap y el script de identidad.
  *  2. `BENIGN_TEXT_HOSTS` — hosts reales del artefacto que sólo se toleran en
  *     posición **no** pedible. Cada entrada lleva su `reason` escrita: agregar un
  *     host sin justificar es un error de proceso (lo cubre el test de datos).
@@ -19,7 +20,14 @@
  */
 
 /** Hosts que el artefacto puede pedir. Exactamente este conjunto. */
-export const ALLOWED_REQUEST_HOSTS = ['tiles.openfreemap.org'];
+export const ALLOWED_REQUEST_HOSTS = ['tiles.openfreemap.org', 'accounts.google.com'];
+
+/**
+ * Subconjunto que el artefacto **tiene** que pedir. Google es opcional: un build
+ * sin login configurado no contiene el script, y eso no invalida el artefacto.
+ * El basemap sí es obligatorio: sin él la demo no dibuja el mapa.
+ */
+export const REQUIRED_REQUEST_HOSTS = ['tiles.openfreemap.org'];
 
 /**
  * Hosts que aparecen en el artefacto real y que **no** son pedidos: namespaces
@@ -116,10 +124,15 @@ export function scanRequestHosts(text, extraAllowed = []) {
  * Compara el conjunto de hosts observados con la allowlist. `--strict` exige
  * igualdad exacta: ni falta el host del basemap ni sobra un segundo host.
  */
-export function compareHostSets(observed, allowed = ALLOWED_REQUEST_HOSTS) {
+export function compareHostSets(
+  observed,
+  allowed = ALLOWED_REQUEST_HOSTS,
+  required = REQUIRED_REQUEST_HOSTS,
+) {
   const seen = new Set(observed);
+  const requiredSet = required.filter((host) => allowed.includes(host));
   return {
-    missing: allowed.filter((host) => !seen.has(host)),
+    missing: requiredSet.filter((host) => !seen.has(host)),
     extra: [...seen].filter((host) => !allowed.includes(host)).sort(),
   };
 }

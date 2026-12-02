@@ -155,7 +155,7 @@ lo que instala el tester** y no se puede deshacer.
 
    | Campo | Valor |
    |---|---|
-   | `App name` | `Nearby Social Club` |
+   | `App name` | `NearBy` |
    | `Default language` | Spanish (Latin America) |
    | `App or game` | App |
    | `Free or paid` | **Free** (no se puede volver a paid después) |

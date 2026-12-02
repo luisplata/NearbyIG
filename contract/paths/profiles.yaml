@@ -18,7 +18,7 @@ demo-profiles:
     summary: Lista los perfiles de una región
     description: |
       Los 10 perfiles del catálogo de una región, ordenados por `demoSlot`. Cada
-      fila es `ProfileSummary`: los 13 campos del dataset más `regionKey`,
+      fila es `ProfileSummary`: los 15 campos del dataset más `regionKey`,
       `demoSlot` y `sourceType`. El avatar se resuelve por `photoId`, no viaja.
 
       Aislamiento regional: un `profileId` de `mx` no aparece en una respuesta de

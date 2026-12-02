@@ -1,6 +1,6 @@
 # Perfiles del catálogo demo: la fila que sale por `GET /demo/profiles`.
 #
-# Los 13 campos del dataset (`demo/shared/fixtures.json` → `profiles[]`) más la
+# Los 15 campos del dataset (`demo/shared/fixtures.json` → `profiles[]`) más la
 # identidad (`regionKey`, `demoSlot`, `sourceType`). El catálogo NO puede cambiar
 # un valor del dataset: sólo agrega esos tres campos. La paridad campo a campo la
 # prueba `contract/test/fixtures-parity.test.mjs`, y en todo campo mapeado gana
@@ -29,6 +29,8 @@ ProfileSummary:
     - nickname
     - initials
     - intention
+    - seeks
+    - offers
     - gender
     - verified
     - online
@@ -48,7 +50,7 @@ ProfileSummary:
     filas del catálogo son `human` con `demoSlot` 1..10; un invitado no ocupa
     slot y no aparece en el catálogo.
 
-    Los 13 campos del dataset son 1:1 con `fixtures.json`: si un valor del
+    Los 15 campos del dataset son 1:1 con `fixtures.json`: si un valor del
     catálogo no coincide, el gate de paridad falla nombrando perfil y campo.
   properties:
     profileId:
@@ -86,6 +88,29 @@ ProfileSummary:
         - VA
     intention:
       $ref: './common.yaml#/Intention'
+    seeks:
+      type: array
+      minItems: 1
+      maxItems: 3
+      uniqueItems: true
+      items:
+        $ref: './common.yaml#/Seek'
+      description: |
+        Lo que este perfil busca hacer. 1 a 3 claves del catálogo. Es el campo
+        que ordena la tarjeta: "Busco" antes que la foto.
+      examples:
+        - [app_partner, cowriting]
+    offers:
+      type: array
+      minItems: 1
+      maxItems: 3
+      uniqueItems: true
+      items:
+        $ref: './common.yaml#/Offer'
+      description: |
+        Lo que este perfil ofrece. 1 a 3 claves del catálogo, con copy propio.
+      examples:
+        - [design, contacts]
     gender:
       $ref: './common.yaml#/Gender'
     verified:
@@ -150,6 +175,18 @@ ProfileSummary:
       description: Clave de copy de la bio (`bio.p01`). El texto lo resuelve el server.
       examples:
         - bio.p01
+    statusText:
+      type: string
+      maxLength: 80
+      description: |
+        Estado libre de una cuenta real. Si viene, el cliente lo muestra en vez
+        de resolver `statusKey`; las filas del catálogo lo omiten.
+    bioText:
+      type: string
+      maxLength: 280
+      description: |
+        Bio libre de una cuenta real. Si viene, gana sobre `bioKey`. No es un
+        campo de filtro ni de búsqueda.
   allOf:
     - if:
         required:
@@ -200,18 +237,19 @@ SelfProfile:
     - nickname
     - initials
     - intention
+    - seeks
+    - offers
+    - gender
     - photoId
     - instagramHandle
     - statusKey
   description: |
-    Perfil de la propia sesión. Declara exactamente los campos que el dataset
-    guarda en `fixtures.self` más la identidad (`regionKey`, `demoSlot`,
-    `sourceType`): el self no aparece en su propio resultado de descubrimiento,
-    así que no lleva `distanceM`, `bearingDeg` ni `online`, y el dataset tampoco
-    le da `gender`, `verified` ni `bioKey`.
-
-    No tiene consumer en S1–S3 (no hay `GET /me`): se declara para que Sprint 1
-    no lo invente con otro nombre ni con alias.
+    Perfil de la propia sesión. Declara la identidad (`regionKey`, `demoSlot`,
+    `sourceType`) y la fila de display: nickname, iniciales, intención,
+    Busco/Ofrezco, género, foto, Instagram, estado y los textos libres de una
+    cuenta real. No lleva `distanceM`, `bearingDeg` ni `online` (el self no se
+    mide contra sí mismo) ni `verified`/`bioKey`, que el dataset no le da al
+    self. Es lo que devuelve `GET /me` y lo que actualiza `PATCH /me`.
   properties:
     profileId:
       type: string
@@ -238,6 +276,24 @@ SelfProfile:
       description: Iniciales para el avatar de respaldo.
     intention:
       $ref: './common.yaml#/Intention'
+    seeks:
+      type: array
+      minItems: 1
+      maxItems: 3
+      uniqueItems: true
+      items:
+        $ref: './common.yaml#/Seek'
+      description: Lo que el perfil propio busca (mismo catálogo que `ProfileSummary`).
+    offers:
+      type: array
+      minItems: 1
+      maxItems: 3
+      uniqueItems: true
+      items:
+        $ref: './common.yaml#/Offer'
+      description: Lo que el perfil propio ofrece (mismo catálogo que `ProfileSummary`).
+    gender:
+      $ref: './common.yaml#/Gender'
     photoId:
       type: string
       minLength: 1
@@ -250,3 +306,61 @@ SelfProfile:
       type: string
       minLength: 1
       description: Clave de copy del estado propio.
+    statusText:
+      type: string
+      maxLength: 80
+      description: Estado libre de la cuenta; gana sobre `statusKey`.
+    bioText:
+      type: string
+      maxLength: 280
+      description: Bio libre de la cuenta; gana sobre `bioKey`. No viaja en `SelfProfile` si está vacía.
+
+
+ProfileUpdate:
+  type: object
+  additionalProperties: false
+  minProperties: 1
+  description: |
+    Body de `PATCH /me`. Todos los campos son opcionales, pero al menos uno
+    tiene que venir: un PATCH vacío no es un no-op silencioso, es un error de
+    schema.
+
+    `completeOnboarding: true` baja `onboarding_pending` y publica el perfil en
+    discovery; el cliente lo manda cuando el formulario está completo. Sin ese
+    flag, el perfil sigue fuera de discovery aunque tenga datos.
+  properties:
+    nickname:
+      type: string
+      minLength: 1
+      maxLength: 40
+    statusText:
+      type: string
+      maxLength: 80
+    bioText:
+      type: string
+      maxLength: 280
+    gender:
+      $ref: './common.yaml#/Gender'
+    seeks:
+      type: array
+      minItems: 1
+      maxItems: 3
+      uniqueItems: true
+      items:
+        $ref: './common.yaml#/Seek'
+    offers:
+      type: array
+      minItems: 1
+      maxItems: 3
+      uniqueItems: true
+      items:
+        $ref: './common.yaml#/Offer'
+    instagramHandle:
+      type: string
+      pattern: '^[a-z0-9._]{3,30}$'
+      description: Handle sin `@`, mismas reglas que el catálogo.
+    completeOnboarding:
+      type: boolean
+      description: |
+        `true` = el perfil ya tiene lo mínimo para publicarse. El server baja
+        `onboarding_pending`; `false` no lo vuelve a subir.

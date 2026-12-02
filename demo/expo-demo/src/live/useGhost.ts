@@ -24,7 +24,8 @@ import type { Visibility } from './types';
  * la visibilidad real.
  */
 export type GhostBinding = {
-  checked: boolean;
+  /** `true` = el perfil es visible para los demás (`ghost` es la pausa). */
+  visible: boolean;
   disabled: boolean;
   busy: boolean;
   live: boolean;
@@ -75,7 +76,7 @@ export function useGhost(): GhostBinding {
   }, [busy, dispatch, live, liveMode]);
 
   return {
-    checked: liveMode ? live.visibility === 'ghost' : state.ghost,
+    visible: liveMode ? live.visibility !== 'ghost' : !state.ghost,
     disabled: busy || state.overlay === 'profile' || state.overlay === 'chat',
     busy,
     live: liveMode,

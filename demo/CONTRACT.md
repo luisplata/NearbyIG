@@ -4,11 +4,11 @@ Documento **vinculante**. Si una demo no cumple este contrato completo, no es
 entregable, aunque compile y se vea bien. La fuente única de datos es `demo/shared/`;
 las apps consumen lo generado y no duplican strings, colores, distancias ni guiones.
 
-- Marca visible: **Nearby Social Club**, con slogan **Cowork Café**. El repo, las URLs
+- Marca visible: **NearBy**, con tagline **Proximity Social Network**. El repo, las URLs
   (`/NearbyIG`, `/expo/`, `/contract/`), el bundle id `com.nearbyig.app`, el slug y los
   identificadores técnicos no cambian.
 - Label **DEMO**: chip estático en "Acerca de" de la demo y en el header y el footer de la
-  landing. El header de la demo no lleva chip: lleva el switch de visibilidad (fantasma).
+  landing. El header de la demo no lleva chip: lleva el switch de visibilidad **Visible/Oculto** (verde/rojo; nunca un ojito).
 - Idioma: español (es-AR), tono del prototipo.
 - Alcance: demo no funcional. Sin backend, auth, push, OAuth, persistencia, premium ni
   referidos. Geolocalización: **una sola puerta** (`requestPoint`) y un solo destino
@@ -80,9 +80,9 @@ Reglas duras del dataset (validadas por script):
   otra fase ⇒ leyenda ilustrada y, si falló, chip de motivo y reintento. `failWebgl` y
   `failContext` son motivos **web-only**; el binario sólo puede fallar por `failStyle` o
   `failTimeout`.
-- Posicionamiento: `about.brand` es el nombre visible (**Nearby Social Club**) y
-  `landing.eyebrow` y `about.club` contienen el mismo slogan (**Cowork Café**).
-  `about.positioning` explica el club. Es estilo y posicionamiento: **no** cambia el
+- Posicionamiento: `about.brand` es el nombre visible (**NearBy**) y
+  `landing.eyebrow` y `about.club` contienen la misma tagline
+  (**Proximity Social Network**). `about.positioning` explica la red de proximidad. Es estilo y posicionamiento: **no** cambia el
   nombre del repo, las URLs, el bundle id, el slug, el icono ni `schemaVersion`, y no
   agrega pantallas ni acciones de club.
 - `privacy.noHistory` contiene verbatim "sin historial de rutas" y se muestra en la

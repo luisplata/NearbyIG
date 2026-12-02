@@ -1,6 +1,6 @@
-# Perfil propio (Sprint 4, delta v0.4).
+# Perfil propio (Sprint 4, delta v0.4; edición desde cuentas reales).
 #
-# La única operation de este archivo: `GET /me`.
+# Operations: `GET /me` y `PATCH /me`.
 #
 # **Por qué existe.** Hasta v0.3 el cliente no tenía forma de saber qué perfil
 # encarna su sesión: `DemoSession` da `profileId` y `demoSlot`, pero no el
@@ -10,8 +10,8 @@
 #
 # **Sin coordenadas y sin medidas.** El perfil propio no lleva `distanceM` ni
 # `bearingDeg` (no hay distancia a sí mismo) ni `online` (la sesión está viva por
-# construcción) ni `gender`/`verified`/`bioKey`, que el dataset tampoco le da al
-# self.
+# construcción) ni `verified`/`bioKey`, que el dataset tampoco le da al self.
+# Desde cuentas reales sí publica `gender`, `statusText` y `bioText`.
 
 me:
   get:
@@ -51,3 +51,45 @@ me:
       '500':
         $ref: '../openapi.yaml#/components/responses/Internal'
     x-implementation-sprint: 4
+
+  patch:
+    operationId: updateSelfProfile
+    summary: Actualiza el perfil de la propia sesión
+    description: |
+      Edita el perfil que encarna la sesión. Es la operación del onboarding y del
+      editor de perfil: nickname, estado, bio, género, Busco/Ofrezco e Instagram.
+
+      **Solo campos nombrados.** Un PATCH vacío es `422 VALIDATION_FAILED`; el
+      body cierra con `additionalProperties: false`, así que un typo no se
+      ignora en silencio.
+
+      **Onboarding.** `completeOnboarding: true` baja `onboarding_pending` y
+      publica el perfil en discovery. Sin ese flag, el perfil sigue fuera aunque
+      tenga datos: tener cuenta no es estar disponible.
+
+      **Un invitado no tiene perfil.** Igual que `GET /me`: `404
+      PROFILE_NOT_FOUND`; no hay fila que editar.
+    tags:
+      - profiles
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/profile.yaml#/ProfileUpdate'
+    responses:
+      '200':
+        description: Perfil actualizado, con la forma de `SelfProfile`.
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/profile.yaml#/SelfProfile'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '404':
+        $ref: '../openapi.yaml#/components/responses/ProfileNotFound'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/Unprocessable'
+      '500':
+        $ref: '../openapi.yaml#/components/responses/Internal'
+    x-implementation-sprint: 1

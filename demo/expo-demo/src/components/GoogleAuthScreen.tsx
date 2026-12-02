@@ -1,0 +1,217 @@
+import { useEffect, useRef } from 'react';
+import { Image, Platform, StyleSheet, Text, View } from 'react-native';
+
+import { fmt } from '../generated/copy';
+import { GOOGLE_IDENTITY_SCRIPT } from '../live/googleIdentity';
+import { colors, fontFamily, fontSize, radii, space, text } from '../theme/theme';
+
+import { Button } from './Button';
+
+/**
+ * Puerta de entrada cuando el build tiene Google Client ID.
+ *
+ * **Web.** Google Identity Services renderiza su botón en un `View` con
+ * `nativeID` (react-native-web lo convierte en `id`). El script se carga una
+ * sola vez; el callback recibe el ID token y el provider lo manda al backend.
+ *
+ * **Nativo.** El botón de GIS no existe: hasta tener el client ID de Android
+ * configurado, la pantalla ofrece el modo demo. El flujo nativo se enchufa
+ * después con Google Sign-In, sin cambiar esta pantalla.
+ */
+export function GoogleAuthScreen({
+  clientId,
+  busy,
+  error,
+  onCredential,
+  onDemo,
+}: {
+  clientId: string;
+  busy: boolean;
+  error: string | null;
+  onCredential: (credential: string) => void;
+  onDemo: () => void;
+}) {
+  const callbackRef = useRef(onCredential);
+  callbackRef.current = onCredential;
+
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const global = globalThis as {
+      google?: {
+        accounts?: {
+          id?: {
+            initialize: (config: Record<string, unknown>) => void;
+            renderButton: (parent: HTMLElement, options: Record<string, unknown>) => void;
+          };
+        };
+      };
+    };
+
+    let cancelled = false;
+    const init = (): void => {
+      if (cancelled) return;
+      const gsi = global.google?.accounts?.id;
+      const parent = document.getElementById('gsi-button');
+      if (gsi === undefined || parent === null) return;
+      gsi.initialize({
+        client_id: clientId,
+        callback: (response: { credential?: unknown }) => {
+          if (typeof response.credential === 'string') {
+            callbackRef.current(response.credential);
+          }
+        },
+      });
+      parent.innerHTML = '';
+      gsi.renderButton(parent, {
+        theme: 'filled_black',
+        size: 'large',
+        text: 'continue_with',
+        shape: 'pill',
+        width: 280,
+      });
+    };
+
+    if (global.google?.accounts?.id !== undefined) {
+      init();
+      return;
+    }
+
+    const existing = document.getElementById('gsi-client');
+    if (existing !== null) {
+      existing.addEventListener('load', init);
+      return () => existing.removeEventListener('load', init);
+    }
+
+    const script = document.createElement('script');
+    script.id = 'gsi-client';
+    script.src = GOOGLE_IDENTITY_SCRIPT;
+    script.async = true;
+    script.defer = true;
+    script.addEventListener('load', init);
+    document.head.appendChild(script);
+    return () => {
+      cancelled = true;
+      script.removeEventListener('load', init);
+    };
+  }, [clientId]);
+
+  return (
+    <View style={styles.root}>
+      <View style={styles.card}>
+        <Image
+          source={require('../../assets/brand/wordmark.png')}
+          style={styles.wordmark}
+          resizeMode="contain"
+          accessible
+          accessibilityLabel={fmt('about.brand')}
+        />
+        <Text style={styles.tagline}>{fmt('about.club')}</Text>
+
+        <Text style={styles.title}>Entrá a NearBy</Text>
+        <Text style={styles.subtitle}>
+          Entrá con tu cuenta de Google para que tu perfil sea tuyo. Después elegís qué buscás y
+          qué ofrecés.
+        </Text>
+
+        {Platform.OS === 'web' ? (
+          <View nativeID="gsi-button" style={styles.gsi} />
+        ) : (
+          <Text style={styles.nativeNote}>
+            El login con Google está disponible en la web. En la app se habilita con el client ID
+            de Android.
+          </Text>
+        )}
+
+        {busy ? <Text style={styles.busy}>Conectando…</Text> : null}
+        {error === null ? null : <Text style={styles.error}>{error}</Text>}
+
+        <View style={styles.divider} />
+        <Button label="Entrar como demo" variant="outline" fullWidth onPress={onDemo} />
+        <Text style={styles.demoHint}>
+          El modo demo usa los perfiles ficticios del barrio, sin cuenta.
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: space[4],
+    backgroundColor: colors.bg,
+  },
+  card: {
+    width: '100%',
+    maxWidth: 360,
+    alignItems: 'center',
+    gap: space[2],
+    padding: space[4],
+    borderRadius: radii[2],
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  wordmark: {
+    width: 150,
+    height: 56,
+  },
+  tagline: {
+    fontFamily: fontFamily.regular,
+    fontSize: fontSize[0],
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+    color: colors.muted,
+  },
+  title: {
+    fontFamily: fontFamily.semibold,
+    fontSize: fontSize[4],
+    color: colors.text,
+    marginTop: space[2],
+  },
+  subtitle: {
+    fontFamily: fontFamily.regular,
+    fontSize: fontSize[1],
+    lineHeight: fontSize[1] * 1.5,
+    textAlign: 'center',
+    color: colors.muted,
+  },
+  gsi: {
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: space[1],
+  },
+  nativeNote: {
+    fontFamily: fontFamily.regular,
+    fontSize: fontSize[0],
+    textAlign: 'center',
+    color: colors.muted,
+    marginTop: space[1],
+  },
+  busy: {
+    fontFamily: fontFamily.semibold,
+    fontSize: fontSize[1],
+    color: colors.accent,
+  },
+  error: {
+    fontFamily: fontFamily.regular,
+    fontSize: fontSize[0],
+    color: colors.danger,
+    textAlign: 'center',
+  },
+  divider: {
+    width: '100%',
+    height: 1,
+    backgroundColor: colors.border,
+    marginVertical: space[2],
+  },
+  demoHint: {
+    fontFamily: fontFamily.regular,
+    fontSize: fontSize[0],
+    textAlign: 'center',
+    color: colors.muted,
+  },
+});

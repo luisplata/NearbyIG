@@ -242,7 +242,7 @@ Reglas que el contrato fija y el server no puede reinterpretar:
 **Por qué `inUse` no está en el seed.** `catalog/profiles.*.json` es data
 congelada y determinista; la ocupación es estado que cambia con cada login. Si
 `inUse` viviera en el catálogo, `contract:seed:check` fallaría en cada sesión
-abierta. Por eso `fixtures-parity` separa las 16 claves del seed de las 17 de la
+abierta. Por eso `fixtures-parity` separa las 18 claves del seed de las 17 de la
 respuesta (`inUse` es la única respuesta-only).
 
 **Por qué takeover es una operation y no un flag.** Un `takeover: true` dentro de
@@ -519,7 +519,7 @@ no resuelve límites administrativos.
 ## Perfiles: 20 filas y la paridad con fixtures
 
 `GET /demo/profiles` devuelve los 10 perfiles de una región, ordenados por
-`demoSlot`. La fila es `ProfileSummary`: los 13 campos del dataset más
+`demoSlot`. La fila es `ProfileSummary`: los 15 campos del dataset más
 `regionKey`, `demoSlot`, `sourceType` y —desde v0.2— `inUse`, que es estado de
 runtime y no está en el seed (ver [Ocupación y takeover](#ocupación-y-takeover-delta-v02)).
 
@@ -548,7 +548,7 @@ Reglas que el catálogo cumple y el test congela:
 - los 20 `profileId` son únicos; `mx` y `co` no comparten ninguno.
 - cada intención (`networking`, `friendship`, `activities`) la usan ≥2 perfiles por región y los 3 géneros aparecen.
 - **sin objeto `avatar`**: la foto se resuelve por `photoId` contra el bundle de la demo, así el catálogo no duplica los datos del avatar.
-- `ProfileSummary` cierra con `additionalProperties: false` y declara exactamente esas 16 claves más `inUse`: un campo que no existe en el schema no llega a la respuesta, y `inUse` no llega al catálogo.
+- `ProfileSummary` cierra con `additionalProperties: false` y declara exactamente esas 18 claves más `inUse`: un campo que no existe en el schema no llega a la respuesta, y `inUse` no llega al catálogo.
 
 Los invitados no están en el catálogo: son sesión de relleno, no perfiles
 descubribles. `demoSlot: null` está en el schema porque `SourceType` lo admite,

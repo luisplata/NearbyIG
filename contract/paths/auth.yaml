@@ -6,21 +6,69 @@
 # Así el path real vive en un solo lugar y el `$ref` se lee sin punteros
 # escapados (`~1`).
 #
-# Sin 401: `demo-session` es la única operation pública del contrato. Los
-# errores de esa operation son de estado (slot tomado) y de schema (slot fuera
-# de rango), no de credencial.
+# `google` y `demo-session` son las operations públicas: no hay sesión previa
+# que presentar. Los errores de demo-session son de estado (slot tomado) y de
+# schema (slot fuera de rango); los de Google, de token o de capacidad apagada.
 #
 # Takeover, logout y stream-ticket heredan `demoSession`, así que sí declaran
 # 401. Las responses viven en `openapi.yaml#/components/responses` y se
 # referencian desde acá: una forma de error, un lugar donde cambiarla.
+
+google:
+  post:
+    operationId: loginWithGoogle
+    summary: Inicia sesión con Google
+    description: |
+      Verifica un ID token de Google y abre una sesión de cuenta real. Es
+      pública: todavía no hay sesión que presentar.
+
+      **Qué verifica.** Firma de Google, `iss`, `aud` contra `GOOGLE_CLIENT_IDS`
+      y `exp`. El token se descarta; solo se persiste el `sub` estable.
+
+      **Qué crea la primera vez.** Una fila en `accounts`, un perfil en
+      `profiles` con `account_id` y `demo_slot = NULL`, y una sesión con
+      `account_id`. El perfil nace con `onboardingRequired: true`: no aparece en
+      discovery hasta que el cliente complete `PATCH /me`.
+
+      **Sin configurar.** Si el server no tiene `GOOGLE_CLIENT_IDS`, responde
+      `501 NOT_IMPLEMENTED` y la demo sigue entrando por slots. No es un 401:
+      no hay token inválido, hay una capacidad apagada.
+    tags:
+      - auth
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/auth.yaml#/GoogleLoginRequest'
+    responses:
+      '200':
+        description: Sesión de cuenta abierta. El token viaja sólo en el body.
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/auth.yaml#/AccountSession'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/Unprocessable'
+      '501':
+        description: Login con Google apagado (falta `GOOGLE_CLIENT_IDS`).
+        x-error-code: NOT_IMPLEMENTED
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../schemas/errors.yaml#/Problem'
+    x-implementation-sprint: 1
 
 demo-session:
   post:
     operationId: createDemoSession
     summary: Abre una sesión demo
     description: |
-      Abre una sesión demo en una región y ocupa un slot. Es la única operation
-      pública del contrato: no hay sesión previa que presentar.
+      Abre una sesión demo en una región y ocupa un slot. Es pública junto a
+      `POST /auth/google`: no hay sesión previa que presentar.
     tags:
       - auth
     security: []

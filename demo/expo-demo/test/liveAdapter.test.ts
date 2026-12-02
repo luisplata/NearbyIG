@@ -12,6 +12,8 @@ const row = (overrides: Partial<LiveProfileRow> = {}): LiveProfileRow => ({
   nickname: 'Vale',
   initials: 'VA',
   intention: 'networking',
+  seeks: ['app_partner', 'cowriting'],
+  offers: ['design', 'contacts'],
   gender: 'female',
   verified: true,
   online: true,
@@ -34,6 +36,8 @@ describe('adapter de descubrimiento', () => {
       initials: 'VA',
       gender: 'female',
       intention: 'networking',
+      seeks: ['app_partner', 'cowriting'],
+      offers: ['design', 'contacts'],
       verified: true,
       online: true,
       distanceM: 240,
@@ -56,6 +60,12 @@ describe('adapter de descubrimiento', () => {
     expect(Object.keys(fixtures.profiles[0])).toContain('statusKey');
     expect(profile.statusKey).toBe(fixtures.profiles[0].statusKey);
     expect(profile.bioKey).toBe(fixtures.profiles[0].bioKey);
+  });
+
+  it('descarta claves de Busco/Ofrezco fuera del catálogo', () => {
+    const profile = toUiProfile(row({ seeks: ['app_partner', 'inventado'], offers: ['code', 'otro'] }))!;
+    expect(profile.seeks).toEqual(['app_partner']);
+    expect(profile.offers).toEqual(['code']);
   });
 
   it('descarta la identidad de slot: la tarjeta y el radar no la dibujan', () => {

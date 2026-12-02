@@ -39,7 +39,7 @@ function envVersionCode(raw: string | undefined): number {
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
-  name: 'Nearby Social Club',
+  name: 'NearBy',
   slug: 'nearbyig-demo',
   version: envVersion(process.env.NEARBYIG_VERSION),
   orientation: 'portrait',
@@ -86,7 +86,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // Idioma del documento (E-5/F-13): `expo export` sustituye %LANG_ISO_CODE% en
     // `public/index.html`. Sin esto el template de Expo sale con lang="en".
     lang: 'es',
-    description: 'Demo no funcional de Nearby Social Club: datos ficticios, sin backend ni cuentas.',
+    description: 'Demo no funcional de NearBy: datos ficticios, sin backend ni cuentas.',
   },
   experiments: { baseUrl },
   plugins: [
@@ -119,7 +119,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'expo-location',
       {
         locationWhenInUsePermission:
-          'Nearby Social Club usa tu ubicación sólo mientras usás la demo, para mostrar tu punto en el radar. No se guarda ni se comparte.',
+          'NearBy usa tu ubicación sólo mientras usás la demo, para mostrar tu punto en el radar. No se guarda ni se comparte.',
       },
     ],
     /**

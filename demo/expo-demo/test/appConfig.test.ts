@@ -257,7 +257,7 @@ describe('versión desde el entorno del build', () => {
     const config = await evaluate({ NEARBYIG_VERSION: '9.9.9', NEARBYIG_VERSION_CODE: '999999' });
 
     expect(config.android?.package).toBe('com.nearbyig.app');
-    expect(config.name).toBe('Nearby Social Club');
+    expect(config.name).toBe('NearBy');
     expect(config.icon).toBe('./assets/brand/icon-1024.png');
   });
 });

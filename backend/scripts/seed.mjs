@@ -123,6 +123,8 @@ const PROFILE_COLUMNS = [
   ['nickname', 'nickname'],
   ['initials', 'initials'],
   ['intention', 'intention'],
+  ['seeks', 'seeks'],
+  ['offers', 'offers'],
   ['gender', 'gender'],
   ['verified', 'verified'],
   ['online', 'online'],
