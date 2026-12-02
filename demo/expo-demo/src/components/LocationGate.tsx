@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Image, Linking, Platform, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Image, Linking, Platform, StyleSheet, Text, View } from 'react-native';
 
 import { liveText } from '../live/liveCopy';
 import type { ZonePromptCause } from '../live/types';
@@ -25,11 +25,22 @@ export function LocationGate({
   onLogout: () => void;
 }) {
   const [busy, setBusy] = useState(false);
+  const autoRequested = useRef(false);
   const run = (): void => {
     if (busy) return;
     setBusy(true);
     void onRequest().finally(() => setBusy(false));
   };
+
+  // La cuenta ya decidió que quiere ser vista: se pide la ubicación sola, con
+  // loader, en vez de mostrar un botón que pregunte si quiere. Si falla, recién
+  // ahí aparece el motivo y el reintento.
+  useEffect(() => {
+    if (autoRequested.current) return;
+    autoRequested.current = true;
+    if (reason === null || reason === 'initial') run();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const canOpenSettings = Platform.OS !== 'web' && (reason === 'denied' || reason === 'insecure');
 
@@ -47,28 +58,32 @@ export function LocationGate({
         <Text style={styles.lead}>{liveText('locationLead')}</Text>
         <Text style={styles.required}>{liveText('locationRequired')}</Text>
 
-        <Text style={styles.reason}>{reasonText(reason)}</Text>
-        {reason === 'denied' || reason === 'insecure' ? (
-          <Text style={styles.hint}>{liveText('unblockHint')}</Text>
-        ) : null}
+        {busy || reason === null || reason === 'initial' ? (
+          <View style={styles.loading}>
+            <ActivityIndicator size="large" color={colors.accent} />
+            <Text style={styles.loadingText}>{liveText('locationSearching')}</Text>
+          </View>
+        ) : (
+          <>
+            <Text style={styles.reason}>{reasonText(reason)}</Text>
+            {reason === 'denied' || reason === 'insecure' ? (
+              <Text style={styles.hint}>{liveText('unblockHint')}</Text>
+            ) : null}
 
-        <View style={styles.actions}>
-          <Button
-            label={busy ? '…' : reason === null || reason === 'initial' ? liveText('locationCta') : liveText('locationRetry')}
-            onPress={run}
-            disabled={busy}
-            fullWidth
-          />
-          {canOpenSettings ? (
-            <Button
-              label={liveText('locationSettings')}
-              variant="outline"
-              fullWidth
-              onPress={() => void Linking.openSettings()}
-            />
-          ) : null}
-          <Button label={liveText('locationLogout')} variant="ghost" fullWidth onPress={onLogout} />
-        </View>
+            <View style={styles.actions}>
+              <Button label={liveText('locationRetry')} onPress={run} disabled={busy} fullWidth />
+              {canOpenSettings ? (
+                <Button
+                  label={liveText('locationSettings')}
+                  variant="outline"
+                  fullWidth
+                  onPress={() => void Linking.openSettings()}
+                />
+              ) : null}
+              <Button label={liveText('locationLogout')} variant="ghost" fullWidth onPress={onLogout} />
+            </View>
+          </>
+        )}
       </View>
     </View>
   );
@@ -135,6 +150,16 @@ const styles = StyleSheet.create({
     fontSize: fontSize[0],
     color: colors.accent,
     textAlign: 'center',
+  },
+  loading: {
+    alignItems: 'center',
+    gap: space[1],
+    paddingVertical: space[3],
+  },
+  loadingText: {
+    fontFamily: fontFamily.regular,
+    fontSize: fontSize[1],
+    color: colors.muted,
   },
   reason: {
     fontFamily: fontFamily.regular,
