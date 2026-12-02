@@ -12,6 +12,14 @@
     "nickname": "Lucho",
     "initials": "LU",
     "intention": "networking",
+    "seeks": [
+      "app_partner",
+      "coffee"
+    ],
+    "offers": [
+      "design",
+      "code"
+    ],
     "photoId": "ph00",
     "instagramHandle": "lucho.demo",
     "statusKey": "status.self"
@@ -22,6 +30,14 @@
       "nickname": "Vale",
       "initials": "VA",
       "intention": "networking",
+      "seeks": [
+        "app_partner",
+        "cowriting"
+      ],
+      "offers": [
+        "design",
+        "contacts"
+      ],
       "gender": "female",
       "verified": true,
       "online": true,
@@ -37,6 +53,14 @@
       "nickname": "Nico",
       "initials": "NI",
       "intention": "friendship",
+      "seeks": [
+        "coffee",
+        "football"
+      ],
+      "offers": [
+        "code",
+        "music"
+      ],
       "gender": "male",
       "verified": false,
       "online": true,
@@ -52,6 +76,14 @@
       "nickname": "Sofi",
       "initials": "SO",
       "intention": "friendship",
+      "seeks": [
+        "coffee",
+        "chess"
+      ],
+      "offers": [
+        "ceramics",
+        "english"
+      ],
       "gender": "female",
       "verified": true,
       "online": false,
@@ -67,6 +99,14 @@
       "nickname": "Tomi",
       "initials": "TO",
       "intention": "activities",
+      "seeks": [
+        "app_partner",
+        "english"
+      ],
+      "offers": [
+        "code",
+        "design"
+      ],
       "gender": "nonbinary",
       "verified": false,
       "online": true,
@@ -82,6 +122,14 @@
       "nickname": "Juli",
       "initials": "JU",
       "intention": "networking",
+      "seeks": [
+        "running",
+        "coffee"
+      ],
+      "offers": [
+        "classes",
+        "design"
+      ],
       "gender": "female",
       "verified": true,
       "online": true,
@@ -97,6 +145,14 @@
       "nickname": "Fran",
       "initials": "FR",
       "intention": "activities",
+      "seeks": [
+        "music",
+        "running"
+      ],
+      "offers": [
+        "photo",
+        "contacts"
+      ],
       "gender": "male",
       "verified": false,
       "online": false,
@@ -112,6 +168,14 @@
       "nickname": "Cami",
       "initials": "CA",
       "intention": "friendship",
+      "seeks": [
+        "cowriting",
+        "coffee"
+      ],
+      "offers": [
+        "contacts",
+        "classes"
+      ],
       "gender": "nonbinary",
       "verified": true,
       "online": true,
@@ -127,6 +191,14 @@
       "nickname": "Lean",
       "initials": "LE",
       "intention": "activities",
+      "seeks": [
+        "football",
+        "running"
+      ],
+      "offers": [
+        "code",
+        "contacts"
+      ],
       "gender": "male",
       "verified": false,
       "online": false,
@@ -142,6 +214,14 @@
       "nickname": "Mica",
       "initials": "MI",
       "intention": "networking",
+      "seeks": [
+        "app_partner",
+        "music"
+      ],
+      "offers": [
+        "design",
+        "classes"
+      ],
       "gender": "female",
       "verified": true,
       "online": true,
@@ -157,6 +237,14 @@
       "nickname": "Delf",
       "initials": "DE",
       "intention": "networking",
+      "seeks": [
+        "music",
+        "cowriting"
+      ],
+      "offers": [
+        "music",
+        "photo"
+      ],
       "gender": "nonbinary",
       "verified": false,
       "online": true,
@@ -198,6 +286,28 @@
       "female",
       "male",
       "nonbinary"
+    ]
+  },
+  "intents": {
+    "seeks": [
+      "app_partner",
+      "chess",
+      "english",
+      "cowriting",
+      "football",
+      "running",
+      "coffee",
+      "music"
+    ],
+    "offers": [
+      "design",
+      "code",
+      "contacts",
+      "classes",
+      "photo",
+      "music",
+      "ceramics",
+      "english"
     ]
   },
   "reportReasons": [

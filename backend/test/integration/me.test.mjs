@@ -32,16 +32,19 @@ import {
 
 const REGION = 'co';
 
-/** Las 11 claves de `SelfProfile`: ni una más. */
+/** Las 13 claves de `SelfProfile`: ni una más (statusText/bioText son opcionales). */
 const SELF_FIELDS = [
   'demoSlot',
+  'gender',
   'initials',
   'instagramHandle',
   'intention',
   'nickname',
+  'offers',
   'photoId',
   'profileId',
   'regionKey',
+  'seeks',
   'sourceType',
   'statusKey',
 ];
@@ -69,7 +72,7 @@ describe('GET /me', () => {
   test('devuelve el perfil de la sesión, con la forma de SelfProfile', async () => {
     const response = await getMe(first.token);
     assert.equal(response.status, 200, JSON.stringify(response.body));
-    assert.deepEqual(Object.keys(response.body).sort(), SELF_FIELDS, 'SelfProfile declara 10 campos');
+    assert.deepEqual(Object.keys(response.body).sort(), SELF_FIELDS, 'SelfProfile declara 13 campos');
     assert.equal(response.body.profileId, first.profileId);
     assert.equal(response.body.regionKey, REGION);
     assert.equal(response.body.demoSlot, first.demoSlot);
@@ -80,7 +83,7 @@ describe('GET /me', () => {
     assert.equal(catalog.status, 200, JSON.stringify(catalog.body));
     const row = catalog.body.profiles.find((profile) => profile.profileId === first.profileId);
     assert.ok(row !== undefined, 'el perfil de la sesión está en el catálogo');
-    for (const field of ['nickname', 'initials', 'intention', 'photoId', 'instagramHandle', 'statusKey']) {
+    for (const field of ['nickname', 'initials', 'intention', 'seeks', 'offers', 'gender', 'photoId', 'instagramHandle', 'statusKey']) {
       assert.equal(response.body[field], row[field], `${field} viene del catálogo`);
     }
 

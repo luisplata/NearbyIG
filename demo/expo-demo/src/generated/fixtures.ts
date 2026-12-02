@@ -22,6 +22,28 @@ export const fixtures = {
       5000
     ]
   },
+  "intents": {
+    "offers": [
+      "design",
+      "code",
+      "contacts",
+      "classes",
+      "photo",
+      "music",
+      "ceramics",
+      "english"
+    ],
+    "seeks": [
+      "app_partner",
+      "chess",
+      "english",
+      "cowriting",
+      "football",
+      "running",
+      "coffee",
+      "music"
+    ]
+  },
   "mapDecor": {
     "blocks": [
       {
@@ -119,8 +141,16 @@ export const fixtures = {
       "instagramHandle": "vale.works",
       "intention": "networking",
       "nickname": "Vale",
+      "offers": [
+        "design",
+        "contacts"
+      ],
       "online": true,
       "photoId": "ph01",
+      "seeks": [
+        "app_partner",
+        "cowriting"
+      ],
       "statusKey": "status.p01",
       "verified": true
     },
@@ -134,8 +164,16 @@ export const fixtures = {
       "instagramHandle": "nico.andando",
       "intention": "friendship",
       "nickname": "Nico",
+      "offers": [
+        "code",
+        "music"
+      ],
       "online": true,
       "photoId": "ph02",
+      "seeks": [
+        "coffee",
+        "football"
+      ],
       "statusKey": "status.p02",
       "verified": false
     },
@@ -149,8 +187,16 @@ export const fixtures = {
       "instagramHandle": "sofi.ciudad",
       "intention": "friendship",
       "nickname": "Sofi",
+      "offers": [
+        "ceramics",
+        "english"
+      ],
       "online": false,
       "photoId": "ph03",
+      "seeks": [
+        "coffee",
+        "chess"
+      ],
       "statusKey": "status.p03",
       "verified": true
     },
@@ -164,8 +210,16 @@ export const fixtures = {
       "instagramHandle": "tomi.recorre",
       "intention": "activities",
       "nickname": "Tomi",
+      "offers": [
+        "code",
+        "design"
+      ],
       "online": true,
       "photoId": "ph04",
+      "seeks": [
+        "app_partner",
+        "english"
+      ],
       "statusKey": "status.p04",
       "verified": false
     },
@@ -179,8 +233,16 @@ export const fixtures = {
       "instagramHandle": "juli.encuentros",
       "intention": "networking",
       "nickname": "Juli",
+      "offers": [
+        "classes",
+        "design"
+      ],
       "online": true,
       "photoId": "ph05",
+      "seeks": [
+        "running",
+        "coffee"
+      ],
       "statusKey": "status.p05",
       "verified": true
     },
@@ -194,8 +256,16 @@ export const fixtures = {
       "instagramHandle": "fran.vecino",
       "intention": "activities",
       "nickname": "Fran",
+      "offers": [
+        "photo",
+        "contacts"
+      ],
       "online": false,
       "photoId": "ph06",
+      "seeks": [
+        "music",
+        "running"
+      ],
       "statusKey": "status.p06",
       "verified": false
     },
@@ -209,8 +279,16 @@ export const fixtures = {
       "instagramHandle": "cami.paseo",
       "intention": "friendship",
       "nickname": "Cami",
+      "offers": [
+        "contacts",
+        "classes"
+      ],
       "online": true,
       "photoId": "ph07",
+      "seeks": [
+        "cowriting",
+        "coffee"
+      ],
       "statusKey": "status.p07",
       "verified": true
     },
@@ -224,8 +302,16 @@ export const fixtures = {
       "instagramHandle": "lean.afuera",
       "intention": "activities",
       "nickname": "Lean",
+      "offers": [
+        "code",
+        "contacts"
+      ],
       "online": false,
       "photoId": "ph08",
+      "seeks": [
+        "football",
+        "running"
+      ],
       "statusKey": "status.p08",
       "verified": false
     },
@@ -239,8 +325,16 @@ export const fixtures = {
       "instagramHandle": "mica.ronda",
       "intention": "networking",
       "nickname": "Mica",
+      "offers": [
+        "design",
+        "classes"
+      ],
       "online": true,
       "photoId": "ph09",
+      "seeks": [
+        "app_partner",
+        "music"
+      ],
       "statusKey": "status.p09",
       "verified": true
     },
@@ -254,8 +348,16 @@ export const fixtures = {
       "instagramHandle": "delf.esquina",
       "intention": "networking",
       "nickname": "Delf",
+      "offers": [
+        "music",
+        "photo"
+      ],
       "online": true,
       "photoId": "ph10",
+      "seeks": [
+        "music",
+        "cowriting"
+      ],
       "statusKey": "status.p10",
       "verified": false
     }
@@ -287,7 +389,15 @@ export const fixtures = {
     "instagramHandle": "lucho.demo",
     "intention": "networking",
     "nickname": "Lucho",
+    "offers": [
+      "design",
+      "code"
+    ],
     "photoId": "ph00",
+    "seeks": [
+      "app_partner",
+      "coffee"
+    ],
     "statusKey": "status.self"
   },
   "timers": {
@@ -300,6 +410,8 @@ export const fixtures = {
 } as const;
 
 export type Intention = (typeof fixtures.filters.intentions)[number];
+export type Seek = (typeof fixtures.intents.seeks)[number];
+export type Offer = (typeof fixtures.intents.offers)[number];
 export type Gender = (typeof fixtures.filters.genders)[number];
 export type Profile = (typeof fixtures.profiles)[number];
 export type DemoTimers = typeof fixtures.timers;

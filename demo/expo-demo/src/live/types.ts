@@ -16,7 +16,7 @@ export type SourceType = 'human' | 'guest';
 /**
  * `ProfileSummary`: la fila de `GET /demo/profiles` y la de `GET /discovery`.
  *
- * Los 13 campos del dataset más la identidad (`regionKey`, `demoSlot`,
+ * Los 15 campos del dataset más la identidad (`regionKey`, `demoSlot`,
  * `sourceType`) y `inUse`, que es estado de runtime: dice si hay una sesión viva
  * ocupando el slot.
  */
@@ -28,6 +28,13 @@ export type LiveProfileRow = {
   nickname: string;
   initials: string;
   intention: string;
+  /**
+   * Opcionales en el borde a propósito: un server anterior a Busco/Ofrezco no
+   * manda el campo y el adapter lo resuelve a lista vacía. El contrato nuevo sí
+   * los exige; la tolerancia es de rollout, no del contrato.
+   */
+  seeks?: readonly string[];
+  offers?: readonly string[];
   gender: string;
   verified: boolean;
   online: boolean;
@@ -38,6 +45,9 @@ export type LiveProfileRow = {
   instagramHandle: string;
   statusKey: string;
   bioKey: string;
+  /** Texto libre de una cuenta real; gana sobre las claves de copy. */
+  statusText?: string;
+  bioText?: string;
 };
 
 /** `DemoSession`: la respuesta de abrir sesión o de un takeover. */
@@ -48,6 +58,8 @@ export type LiveSession = {
   profileId: string;
   demoSlot: number | null;
   sourceType: SourceType;
+  /** Presente sólo en `POST /auth/google`: el perfil todavía no está completo. */
+  onboardingRequired?: boolean;
 };
 
 /** `EventEnvelope`: mismo objeto por SSE y por polling. */

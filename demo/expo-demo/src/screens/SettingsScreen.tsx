@@ -84,7 +84,9 @@ export function SettingsScreen() {
         <Avatar photoId={photoId} size={64} renderState="clear" />
         <View style={styles.profileText}>
           <Text style={text.title}>{nickname}</Text>
-          <Text style={[text.small, { color: colors.muted }]}>{fmt(statusKey)}</Text>
+          <Text style={[text.small, { color: colors.muted }]}>
+            {selfView?.statusText ?? fmt(statusKey)}
+          </Text>
           <View style={styles.selfChip}>
             <Chip label={fmt(`intention.${intention}`)} icon="offer" />
             {selfView === null ? null : <Chip label={prefsCopy.selfLive} />}
@@ -131,14 +133,18 @@ export function SettingsScreen() {
 
       <ToggleRow
         label={fmt('settings.ghost')}
-        value={ghost.checked}
+        value={ghost.visible}
         disabled={ghost.disabled}
+        toneColor={colors.online}
+        offToneColor={colors.danger}
         subtitle={
-          ghost.checked
+          ghost.visible
             ? ghost.banner === 'live'
+              ? safetyText('ghostLiveOff')
+              : fmt('settings.visibleOn')
+            : ghost.banner === 'live'
               ? safetyText('ghostLiveOn')
               : fmt('settings.ghostOn')
-            : undefined
         }
         onChange={ghost.toggle}
       />

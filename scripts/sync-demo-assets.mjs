@@ -50,6 +50,8 @@ const BRAND_ASSETS = [
   { source: join(SHARED, 'assets/brand/icon.svg'), target: 'assets/brand/icon.svg' },
   { source: join(SHARED, 'assets/brand/icon-192.png'), target: 'assets/brand/icon-192.png' },
   { source: join(SHARED, 'assets/brand/icon-512.png'), target: 'assets/brand/icon-512.png' },
+  { source: join(SHARED, 'assets/brand/wordmark.svg'), target: 'assets/brand/wordmark.svg' },
+  { source: join(SHARED, 'assets/brand/wordmark.png'), target: 'assets/brand/wordmark.png' },
 ];
 
 const FONT_ASSETS = [

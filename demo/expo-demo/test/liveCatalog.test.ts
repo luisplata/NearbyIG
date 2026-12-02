@@ -15,6 +15,8 @@ const LIVE_PROFILE = (overrides: Partial<UiProfile> = {}): UiProfile => ({
   initials: 'NI',
   gender: 'male',
   intention: 'friendship',
+  seeks: ['coffee', 'football'],
+  offers: ['code', 'music'],
   verified: false,
   online: true,
   distanceM: 320,

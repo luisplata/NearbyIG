@@ -131,7 +131,7 @@ lado que no leyó, y el mensaje nuevo llega sin recargar.
 
 ## 7. Acto 7 — Ghost (1 min)
 
-**Hacer:** en `A`: **Ajustes → Modo fantasma**. Mirá `B`.
+**Hacer:** en `A`: **Ajustes → Visibilidad**. Mirá `B`.
 
 **Decir:**
 

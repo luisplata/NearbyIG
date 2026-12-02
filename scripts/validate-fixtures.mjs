@@ -65,6 +65,8 @@ const REQUIRED_COPY_KEYS = [
   'ping.sent',
   'privacy.noHistory',
   'profile.ping',
+  'profile.offers',
+  'profile.seeks',
   'safety.reportDone',
   'settings.reset',
 ];
@@ -109,6 +111,8 @@ const SELF_KEYS = new Set([
   'nickname',
   'initials',
   'intention',
+  'seeks',
+  'offers',
   'photoId',
   'instagramHandle',
   'statusKey',
@@ -119,6 +123,8 @@ const PROFILE_KEYS = new Set([
   'nickname',
   'initials',
   'intention',
+  'seeks',
+  'offers',
   'gender',
   'verified',
   'online',
@@ -237,6 +243,30 @@ function checkAllowedKeys(sourceName, where, object, allowed) {
   }
 }
 
+/**
+ * `seeks`/`offers`: 1..3 claves del catálogo, sin repetidos y con copy propio.
+ * El texto no viaja en el dataset: la etiqueta se resuelve con `seek.*` u
+ * `offer.*`, así el catálogo puede crecer sin tocar cada perfil.
+ */
+function validateIntentList(sourceName, where, profile, field, catalog, copy, prefix) {
+  const values = profile[field];
+  if (!Array.isArray(values) || values.length < 1 || values.length > 3) {
+    fail(`${sourceName}: ${where} ${field} debe tener 1 a 3 valores`);
+    return;
+  }
+  if (new Set(values).size !== values.length) {
+    fail(`${sourceName}: ${where} ${field} tiene valores repetidos (${values.join(', ')})`);
+  }
+  for (const value of values) {
+    if (!catalog.includes(value)) {
+      fail(`${sourceName}: ${where} ${field} "${value}" no está en intents.${field}`);
+    }
+    if (typeof copy[`${prefix}.${value}`] !== 'string') {
+      fail(`${sourceName}: ${where} ${field} "${value}" no tiene copy ${prefix}.${value}`);
+    }
+  }
+}
+
 // --- fixtures --------------------------------------------------------------
 
 function validateFixtures(fixtures, copy, photos) {
@@ -274,6 +304,22 @@ function validateFixtures(fixtures, copy, photos) {
       `${name}: filters.intentions debe ser exactamente ${EXPECTED_INTENTIONS.join(', ')} ` +
         `(encontrado ${intentions.join(', ') || 'vacío'})`,
     );
+  }
+  const intents = isPlainObject(fixtures.intents) ? fixtures.intents : {};
+  const seeks = Array.isArray(intents.seeks) ? intents.seeks : [];
+  const offers = Array.isArray(intents.offers) ? intents.offers : [];
+  for (const [field, catalog] of [
+    ['seeks', seeks],
+    ['offers', offers],
+  ]) {
+    if (catalog.length < 4 || new Set(catalog).size !== catalog.length) {
+      fail(`${name}: intents.${field} debe tener al menos 4 valores únicos`);
+    }
+    for (const value of catalog) {
+      if (typeof value !== 'string' || !/^[a-z][a-z0-9_]*$/.test(value)) {
+        fail(`${name}: intents.${field} tiene un valor inválido ${JSON.stringify(value)}`);
+      }
+    }
   }
   if (genders.length !== 3 || new Set(genders).size !== 3) {
     fail(`${name}: filters.genders debe tener 3 valores únicos (encontrado ${genders.length})`);
@@ -318,6 +364,10 @@ function validateFixtures(fixtures, copy, photos) {
   if (typeof self.intention !== 'string' || !intentions.includes(self.intention)) {
     fail(`${name}: self.intention = ${JSON.stringify(self.intention)} no está en filters.intentions`);
   }
+  if (isPlainObject(self)) {
+    validateIntentList(name, 'self', self, 'seeks', seeks, copy, 'seek');
+    validateIntentList(name, 'self', self, 'offers', offers, copy, 'offer');
+  }
   if (typeof self.photoId !== 'string' || !isPlainObject(photos) || !(self.photoId in photos)) {
     fail(`${name}: self.photoId = ${JSON.stringify(self.photoId)} no existe en photos.json`);
   }
@@ -347,6 +397,10 @@ function validateFixtures(fixtures, copy, photos) {
       fail(`${name}: ${where} intention "${profile.intention}" no válida`);
     } else {
       intentionCounts.set(profile.intention, (intentionCounts.get(profile.intention) ?? 0) + 1);
+    }
+    if (isPlainObject(profile)) {
+      validateIntentList(name, where, profile, 'seeks', seeks, copy, 'seek');
+      validateIntentList(name, where, profile, 'offers', offers, copy, 'offer');
     }
     if (!genders.includes(profile.gender)) {
       fail(`${name}: ${where} gender "${profile.gender}" no válido`);
@@ -454,7 +508,7 @@ function validateCopy(copy) {
   }
 
   for (const [key, value] of Object.entries(copy)) {
-    if (!/^[a-zA-Z0-9]+(\.[a-zA-Z0-9]+)+$/.test(key)) {
+    if (!/^[a-zA-Z0-9_]+(\.[a-zA-Z0-9_]+)+$/.test(key)) {
       fail(`${name}: clave con formato inválido "${key}" (usar dot.case)`);
     }
     if (typeof value !== 'string') {

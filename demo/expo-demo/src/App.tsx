@@ -8,6 +8,8 @@ import { DemoFrame } from './components/DemoFrame';
 import { FilterSheet } from './components/FilterSheet';
 import { CountBadge, IconButton } from './components/IconButton';
 import { GhostBanner } from './components/GhostBanner';
+import { GoogleAuthScreen } from './components/GoogleAuthScreen';
+import { OnboardingScreen } from './components/OnboardingScreen';
 import { LiveBar } from './components/LiveBar';
 import { MatchOverlay } from './components/MatchOverlay';
 import { Overlay, SheetLayer } from './components/Overlay';
@@ -45,6 +47,7 @@ import { PreferencesProvider } from './state/PreferencesProvider';
 import { bellBadgeCount, profileById } from './state/selectors';
 import { createDemoStore } from './state/store';
 import type { DemoOverlay } from './state/types';
+import type { ProfileUpdate } from './live/api';
 import { colors, fontFamily, fontSize, space, text } from './theme/theme';
 
 /**
@@ -107,6 +110,10 @@ function DemoShell() {
   const live = useLive();
   const [simOpen, setSimOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [onboardingBusy, setOnboardingBusy] = useState(false);
+  const [onboardingError, setOnboardingError] = useState<string | null>(null);
   const overlayProfile = profileById(state.profileId, state.catalog);
   const celebration = profileById(state.matchCelebration, state.catalog);
   /** Con un match real abierto el título sale del peer del chat, no del catálogo. */
@@ -222,6 +229,51 @@ function DemoShell() {
     // el usuario con "Marcar todas como leídas". La pantalla pide su foto fresca.
   };
 
+  const handleGoogleCredential = (credential: string): void => {
+    setAuthBusy(true);
+    setAuthError(null);
+    void live.loginWithGoogle(credential).then((result) => {
+      setAuthBusy(false);
+      if (!result.ok) setAuthError(authErrorText(result.code));
+    });
+  };
+
+  const handleOnboarding = (patch: ProfileUpdate): void => {
+    setOnboardingBusy(true);
+    setOnboardingError(null);
+    void live.updateMe(patch).then((result) => {
+      setOnboardingBusy(false);
+      if (!result.ok) setOnboardingError(onboardingErrorText(result.code));
+    });
+  };
+
+  if (live.authRequired && live.state.session === null) {
+    return (
+      <DemoFrame>
+        <GoogleAuthScreen
+          clientId={live.googleClientId}
+          busy={authBusy}
+          error={authError}
+          onCredential={handleGoogleCredential}
+          onDemo={() => void live.enable()}
+        />
+      </DemoFrame>
+    );
+  }
+
+  if (live.state.session?.onboardingRequired === true) {
+    return (
+      <DemoFrame>
+        <OnboardingScreen
+          initialNickname={live.state.self?.nickname ?? ''}
+          busy={onboardingBusy}
+          error={onboardingError}
+          onSubmit={handleOnboarding}
+        />
+      </DemoFrame>
+    );
+  }
+
   return (
     <View style={styles.root}>
       <DemoFrame>
@@ -230,18 +282,23 @@ function DemoShell() {
             <Image
               source={require('../assets/brand/icon-192.png')}
               style={styles.brandIcon}
-              accessibilityLabel={fmt('about.brand')}
+              accessible={false}
             />
             <View style={styles.brandColumn}>
-              <Text numberOfLines={1} style={[text.label, styles.brandName]}>
-                {fmt('about.brand')}
-              </Text>
+              <Image
+                source={require('../assets/brand/wordmark.png')}
+                style={styles.wordmark}
+                resizeMode="contain"
+                accessible
+                accessibilityRole="image"
+                accessibilityLabel={fmt('about.brand')}
+              />
               <Text numberOfLines={1} style={styles.slogan}>
                 {fmt('about.club')}
               </Text>
             </View>
             <VisibilitySwitch
-              checked={ghost.checked}
+              visible={ghost.visible}
               disabled={ghost.disabled}
               onToggle={ghost.toggle}
             />
@@ -403,6 +460,22 @@ function OverlayBody({
   }
 }
 
+function authErrorText(code: string | null): string {
+  if (code === 'NOT_IMPLEMENTED') {
+    return 'El login con Google todavía no está configurado en el servidor.';
+  }
+  if (code === 'UNAUTHENTICATED') return 'Google no pudo validar tu cuenta. Probá de nuevo.';
+  if (code === 'REGION_UNAVAILABLE') return 'La región de la demo no está disponible.';
+  return 'No pudimos abrir tu sesión. Probá de nuevo.';
+}
+
+function onboardingErrorText(code: string | null): string {
+  if (code === 'VALIDATION_FAILED') return 'Revisá los datos: hay algo que el servidor no aceptó.';
+  if (code === 'PROFILE_NOT_FOUND') return 'Tu perfil ya no existe. Volvé a entrar.';
+  if (code === 'UNAUTHENTICATED') return 'La sesión venció. Volvé a entrar con Google.';
+  return 'No pudimos guardar tu perfil. Probá de nuevo.';
+}
+
 const styles = StyleSheet.create({
   root: {
     flex: 1,
@@ -428,13 +501,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 1,
   },
-  brandName: {
-    fontSize: fontSize[0],
+  wordmark: {
+    width: 66,
+    height: 24,
+    alignSelf: 'flex-start',
   },
   slogan: {
     fontFamily: fontFamily.regular,
     fontSize: fontSize[0],
+    letterSpacing: 0.4,
     color: colors.muted,
+    textTransform: 'uppercase',
   },
   ghostError: {
     color: colors.danger,

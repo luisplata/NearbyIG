@@ -32,11 +32,13 @@ import {
   type EventSourceLike,
   type LiveActionResult,
   type LiveController,
+  type LoginResult,
   type MarkReadResult,
   type OpenChatResult,
   type PingResult,
   type SendMessageResult,
 } from './controller';
+import type { ProfileUpdate } from './api';
 import { requestPoint } from './requestPoint';
 import { toBlockRows, type BlockRow } from './safety';
 import { toMatchRows, type MatchRow } from './chat';
@@ -73,6 +75,14 @@ export type LiveBinding = {
   state: LiveState;
   /** Hay una sesión abierta (viva o degradada a polling). */
   enabled: boolean;
+  /** `true` si el build tiene Google Client ID: la UI muestra el login. */
+  authRequired: boolean;
+  /** Client ID público de Google (web), o cadena vacía si no está configurado. */
+  googleClientId: string;
+  /** `POST /auth/google`: abre sesión real con el ID token que devuelve Google. */
+  loginWithGoogle: (idToken: string) => Promise<LoginResult>;
+  /** `PATCH /me`: onboarding/edición del perfil propio. */
+  updateMe: (patch: ProfileUpdate) => Promise<LiveActionResult>;
   /** Abre (o reintenta abrir) la sesión con la zona ya elegida. */
   enable: () => Promise<void>;
   /** El gesto "Usar mi ubicación": un solo pedido, sin seguimiento. */
@@ -200,6 +210,10 @@ export function LiveProvider({
    */
   const [initialVisibility] = useState<Visibility>(() => readStoredVisibility());
 
+  // `EXPO_PUBLIC_*` se inlinea al compilar: acceso estático, sin destructuring.
+  const googleClientId = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID ?? '';
+  const authRequired = googleClientId !== '' && settings !== null;
+
   const [controller] = useState<LiveController>(() =>
     createLiveController({
       settings,
@@ -248,11 +262,14 @@ export function LiveProvider({
   }, [controller]);
 
   useEffect(() => {
-    if (!autoStart || settings === null) {
+    // Con Google configurado la sesión no arranca sola: el login decide si hay
+    // cuenta o si el usuario entra como demo. Sin esa config, el arranque es el
+    // de siempre.
+    if (!autoStart || settings === null || authRequired) {
       return;
     }
     void enable();
-  }, [autoStart, enable, settings]);
+  }, [autoStart, enable, settings, authRequired]);
 
   useEffect(() => {
     return () => {
@@ -415,6 +432,10 @@ export function LiveProvider({
         state: live,
         enabled,
         enable,
+        authRequired,
+        googleClientId,
+        loginWithGoogle: (idToken) => controller.loginWithGoogle(idToken),
+        updateMe: (patch) => controller.updateMe(patch),
         requestLocation,
         chooseZone,
         openZoneSheet,

@@ -1,4 +1,4 @@
-import type { Gender, Intention } from '../generated/fixtures';
+import type { Gender, Intention, Offer, Seek } from '../generated/fixtures';
 
 /**
  * Tipos del estado de la demo: la forma canónica que serializa
@@ -19,7 +19,7 @@ export type DemoView = 'radar' | 'map' | 'list';
 export type DemoSource = 'dataset' | 'live';
 
 /**
- * Forma en la que la UI consume un perfil: los 13 campos del dataset
+ * Forma en la que la UI consume un perfil: los 15 campos del dataset
  * (`fixtures.profiles[]`), que son los mismos 13 que proyecta
  * `ProfileSummary` del contrato. El backend agrega `regionKey`, `demoSlot`,
  * `sourceType` e `inUse`; eso no lo dibuja la tarjeta ni el radar, así que el
@@ -34,6 +34,9 @@ export type UiProfile = {
   initials: string;
   gender: Gender;
   intention: Intention;
+  /** Lo que busca y lo que ofrece: 1..3 claves del catálogo. */
+  seeks: readonly Seek[];
+  offers: readonly Offer[];
   verified: boolean;
   online: boolean;
   distanceM: number;
@@ -42,6 +45,9 @@ export type UiProfile = {
   instagramHandle: string;
   statusKey: string;
   bioKey: string;
+  /** Texto libre de una cuenta real; gana sobre la clave de copy. */
+  statusText?: string;
+  bioText?: string;
 };
 
 /** Diez overlays: el inventario de CONTRACT.md §6, incluida la bandeja de pings. */

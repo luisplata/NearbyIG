@@ -1,8 +1,9 @@
 # Auth demo: la sesión que abre la demo y el ticket efímero del stream.
 #
-# No hay OAuth ni Firebase. `demoSession` es un JWT corto; el ticket de stream es
-# de 30 s y un solo uso, y sólo existe para que `GET /events` (S2) pueda
-# autenticarse cuando `EventSource` no puede mandar headers.
+# El login real usa Google Identity (ID token verificado server-side) y emite el
+# mismo JWT corto que la demo. No hay Firebase. El ticket de stream es de 30 s y
+# un solo uso, y sólo existe para que `GET /events` (S2) pueda autenticarse
+# cuando `EventSource` no puede mandar headers.
 
 DemoSessionRequest:
   type: object
@@ -60,8 +61,10 @@ DemoSession:
     Sesión demo abierta. `demoSlot` es la identidad del slot (1..10) y la clave
     natural para que los seeds sean idempotentes en S1.
 
-    Invariante: `demoSlot == null` si y sólo si `sourceType == guest`. Un invitado
-    no ocupa slot; un perfil `human` siempre ocupa uno.
+    Invariante: `sourceType == guest` implica `demoSlot == null`. Un invitado no
+    ocupa slot; un `human` con slot es una sesión demo y un `human` sin slot es
+    una cuenta real (`POST /auth/google`). La forma es la misma a propósito: el
+    cliente no necesita dos sesiones.
   properties:
     token:
       type: string
@@ -97,16 +100,6 @@ DemoSession:
         properties:
           demoSlot:
             type: 'null'
-    - if:
-        required:
-          - demoSlot
-        properties:
-          demoSlot:
-            type: 'null'
-      then:
-        properties:
-          sourceType:
-            const: guest
 
 StreamTicket:
   type: object
@@ -126,3 +119,76 @@ StreamTicket:
       type: string
       format: date-time
       description: Vencimiento absoluto, RFC 3339 en UTC.
+
+
+GoogleLoginRequest:
+  type: object
+  additionalProperties: false
+  required:
+    - idToken
+  description: |
+    Body de `POST /auth/google`. El `idToken` lo emite Google Identity Services
+    (web) o Google Sign-In (nativo). El server verifica firma, `iss`, `aud` y
+    `exp`; no acepta access tokens ni códigos de autorización.
+  properties:
+    idToken:
+      type: string
+      minLength: 1
+      description: |
+        JWT de Google, firmado por Google. Viaja en el body (HTTPS), nunca en la
+        URL. El server lo descarta después de verificar: solo persiste `sub`.
+    regionKey:
+      $ref: 'common.yaml#/RegionKey'
+      description: |
+        Región para el perfil nuevo. En logins posteriores se ignora: la cuenta
+        conserva la región de su perfil. Omitirla usa `DEFAULT_REGION_KEY`.
+
+AccountSession:
+  type: object
+  additionalProperties: false
+  required:
+    - token
+    - expiresAt
+    - regionKey
+    - profileId
+    - demoSlot
+    - sourceType
+    - onboardingRequired
+  description: |
+    Sesión de una cuenta real. Comparte forma con `DemoSession` y agrega
+    `onboardingRequired` para que el cliente sepa si tiene que abrir el
+    formulario de perfil antes de aparecer en discovery.
+
+    `demoSlot` es `null` y `sourceType` es `human`: una cuenta no ocupa slot
+    demo. El perfil recién creado nace con `onboardingPending`, así que no se
+    descubre hasta que el onboarding termine.
+  properties:
+    token:
+      type: string
+      minLength: 1
+      description: JWT de sesión. Viaja sólo en el header `Authorization`.
+    expiresAt:
+      type: string
+      format: date-time
+      description: Vencimiento del JWT, RFC 3339 en UTC.
+    regionKey:
+      $ref: 'common.yaml#/RegionKey'
+    profileId:
+      type: string
+      minLength: 1
+      description: Perfil de la cuenta. También `(regionKey, profileId)` es la identidad global.
+    demoSlot:
+      type: 'null'
+      description: |
+        Siempre `null`: una cuenta real no ocupa slot demo.
+    sourceType:
+      type: string
+      enum:
+        - human
+      description: Una cuenta real siempre es `human`.
+    onboardingRequired:
+      type: boolean
+      description: |
+        `true` la primera vez (o si el onboarding quedó incompleto): el cliente
+        tiene que pedir nickname, estado, Busco/Ofrezco y género antes de
+        publicar el perfil. `false` cuando ya está completo.

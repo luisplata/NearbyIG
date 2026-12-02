@@ -94,7 +94,7 @@ info:
     `x-contract-id` es el hash corto (12 hex de SHA-256) del documento canónico
     con este mismo campo reemplazado por `pending`, para que el hash no dependa
     de sí mismo. `contract:validate` lo recalcula y falla si no coincide.
-  x-contract-id: 'bbdd239893ca'
+  x-contract-id: '55467b9d0ddf'
 
 servers:
   - url: http://localhost:3000
@@ -107,10 +107,11 @@ security:
 tags:
   - name: auth
     description: |
-      Sesión demo, takeover de un slot, logout y ticket efímero para
-      `GET /events`. `POST /auth/demo-session` es la única operation pública;
-      `POST /auth/takeover` pide sesión porque el desalojo necesita un sujeto: es
-      el invitado que pasa a humano o el navegador que cambia de perfil.
+      Login real con Google, sesión demo, takeover de un slot, logout y ticket
+      efímero para `GET /events`. `POST /auth/google` y
+      `POST /auth/demo-session` son las operations públicas; el resto pide
+      sesión. `POST /auth/takeover` necesita un sujeto: es el invitado que pasa
+      a humano o el navegador que cambia de perfil.
   - name: events
     description: |
       Stream SSE y polling del mismo log de eventos. El orden lo da `seq`, no
@@ -173,6 +174,8 @@ tags:
       badge de pings pendientes del cliente sigue disponible.
 
 paths:
+  /auth/google:
+    $ref: './paths/auth.yaml#/google'
   /auth/demo-session:
     $ref: './paths/auth.yaml#/demo-session'
   /auth/takeover:

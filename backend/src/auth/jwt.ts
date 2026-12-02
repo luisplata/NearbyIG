@@ -91,7 +91,9 @@ export function verifySessionToken(token: string, secret: string): AuthContext {
   if (slot !== null && (!Number.isInteger(slot) || slot < 1 || slot > 10)) {
     throw new AppProblemError('UNAUTHENTICATED', 'El token de sesión declara un slot inválido.');
   }
-  if (sourceType === 'guest' ? slot !== null : slot === null) {
+  // Un invitado nunca ocupa slot. Un humano sin slot es una cuenta real: el
+  // invariante viejo (sin slot ⇔ guest) ya no aplica desde `010_accounts`.
+  if (sourceType === 'guest' && slot !== null) {
     throw new AppProblemError('UNAUTHENTICATED', 'El token de sesión rompe el invariante guest/slot.');
   }
   return {

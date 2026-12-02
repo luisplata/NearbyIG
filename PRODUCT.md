@@ -12,7 +12,7 @@ Profesionales que trabajan desde cafés de coworking. Están en el lugar, con la
 
 ## Product Purpose
 
-Nearby Social Club muestra quién está cerca **ahora** y a qué distancia real, para convertir la proximidad física en una conversación concreta: ping → match → chat → encuentro en el lugar.
+NearBy muestra quién está cerca **ahora** y a qué distancia real, para convertir la proximidad física en una conversación concreta: ping → match → chat → encuentro en el lugar.
 
 El éxito es que dos personas que ya comparten un espacio se hablen. No es descubrimiento de contenido ni scrolleo infinito: se resuelve en una sesión de minutos o no se resuelve.
 
@@ -44,14 +44,14 @@ Restricciones y hechos abiertos:
 
 - **No hay cuentas ni contraseñas todavía.** Cada apertura crea una sesión de demo con un perfil de prueba; la sesión dura 2 horas y la presencia 12 segundos.
 - **La verificación de Instagram es simulada.** Es una demostración de interfaz, no una verificación real: no debe presentarse como tal en ningún material.
-- **El ícono actual no es publicable.** Reutiliza el degradado y el glifo de Instagram; hay dos propuestas originales en `store/icon/` a la espera de decisión.
+- **El ícono de marca es el nuevo logo de NearBy.** El glifo anterior (degradado y cámara de Instagram) quedó atrás: `demo/shared/assets/brand/icon.svg` es la fuente vectorial y el sync genera los PNG de app, splash y launcher.
 - Backend NestJS + PostgreSQL 16 + PostGIS, servido en `api.nearbyig.tech`; landing y páginas legales en `nearbyig.tech`.
 - El basemap viene de `tiles.openfreemap.org`; a anchos grandes renderiza un mapa esquemático ("mapa simulado") en vez del real — comportamiento conocido, sin resolver.
 - Distribución actual: track interno de Play, versionCode 1001.
 
 ## Brand Commitments
 
-- Nombre visible: **Nearby Social Club**. Repositorio, dominio y package: `nearbyig`.
+- Nombre visible: **NearBy** (tagline **Proximity Social Network**). Repositorio, dominio y package: `nearbyig`.
 - Paleta propia: fondo `#0B0F14`, texto `#E6EDF3`, acento amarillo `#F5E600`, bordes `#21262D`.
 - Tipografía: Inter (400/500/700).
 - Tono de la copy existente: rioplatense, directo, sin superlativo ("gente real a metros", "sin perfiles de catálogo").

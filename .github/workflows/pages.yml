@@ -140,6 +140,9 @@ jobs:
           # variable y re-corrés el workflow, sin tocar código. Vacío ⇒ live
           # deshabilitado y el artefacto queda como el mock.
           EXPO_PUBLIC_API_URL: ${{ vars.NEARBYIG_API_URL }}
+          # Client ID público de Google (web). Sin esta variable el botón de
+          # Google no se renderiza y la demo sigue entrando por slots.
+          EXPO_PUBLIC_GOOGLE_CLIENT_ID: ${{ vars.NEARBYIG_GOOGLE_CLIENT_ID }}
         run: npx expo export --platform web --output-dir dist --clear
 
       # Ensambla site/ y audita: landing + expo, /contract/, denylist,

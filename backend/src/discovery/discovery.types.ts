@@ -4,7 +4,7 @@ import type { ProfileSummary } from '../profiles/profiles.service';
  * `GET /discovery` — tipos del contrato (`schemas/discovery.yaml`).
  *
  * La fila del resultado **no** es un DTO nuevo: es `ProfileSummary`, la misma de
- * `GET /demo/profiles` (`additionalProperties: false`, 17 campos). Acá sólo se
+ * `GET /demo/profiles` (`additionalProperties: false`, 19 campos). Acá sólo se
  * declaran los filtros de entrada y el objeto que envuelve el array.
  */
 

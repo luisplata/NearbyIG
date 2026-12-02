@@ -18,7 +18,7 @@ import {
   profileById,
 } from '../state/selectors';
 import type { UiProfile } from '../state/types';
-import { colors, fontSize, space, text } from '../theme/theme';
+import { colors, fontFamily, fontSize, space, text } from '../theme/theme';
 
 import { Avatar } from '../components/Avatar';
 import { OnlineDot, VerifiedBadge } from '../components/Badges';
@@ -152,7 +152,7 @@ export function ProfileScreen() {
       </View>
 
       <Text style={[text.body, styles.centerText, { color: colors.muted }]}>
-        {fmt(profile.statusKey)}
+        {profile.statusText ?? fmt(profile.statusKey)}
       </Text>
 
       <View style={[styles.center, styles.chips]}>
@@ -163,7 +163,23 @@ export function ProfileScreen() {
         />
       </View>
 
-      <Text style={[text.body, styles.bio]}>{fmt(profile.bioKey)}</Text>
+      <Text style={[text.body, styles.bio]}>{profile.bioText ?? fmt(profile.bioKey)}</Text>
+
+      <View style={styles.intentBlock}>
+        <Text style={styles.intentTitle}>{fmt('profile.seeks')}</Text>
+        <View style={styles.chips}>
+          {profile.seeks.map((seek) => (
+            <Chip key={seek} label={fmt(`seek.${seek}`)} icon="nearMe" selected />
+          ))}
+        </View>
+        <Text style={styles.intentTitle}>{fmt('profile.offers')}</Text>
+        <View style={styles.chips}>
+          {profile.offers.map((offer) => (
+            <Chip key={offer} label={fmt(`offer.${offer}`)} icon="offer" />
+          ))}
+        </View>
+      </View>
+
       <Text style={[text.small, { color: colors.muted }]}>{fmt('profile.revealHint')}</Text>
 
       <View style={styles.block}>
@@ -304,6 +320,17 @@ const styles = StyleSheet.create({
   },
   bio: {
     marginTop: space[3],
+  },
+  intentBlock: {
+    marginTop: space[3],
+    gap: 2,
+  },
+  intentTitle: {
+    fontFamily: fontFamily.semibold,
+    fontSize: fontSize[0],
+    color: colors.accent,
+    textTransform: 'uppercase',
+    letterSpacing: 0.8,
   },
   block: {
     marginTop: space[3],

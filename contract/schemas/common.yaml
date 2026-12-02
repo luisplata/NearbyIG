@@ -49,6 +49,39 @@ Intention:
     dataset). El filtro de descubrimiento de S3 usa el mismo enum: agregar un
     valor es un cambio de vocabulario, no un parámetro nuevo de un endpoint.
 
+Seek:
+  type: string
+  enum:
+    - app_partner
+    - chess
+    - english
+    - cowriting
+    - football
+    - running
+    - coffee
+    - music
+  description: |
+    Lo que el perfil **busca** hacer cerca. Catálogo cerrado (`intents.seeks`
+    del dataset): el texto que ve el usuario se resuelve con `seek.<valor>` y
+    no viaja en la respuesta. Texto libre queda fuera a propósito — moderación,
+    filtros y traducción se vuelven imposibles cuando cada perfil inventa su
+    vocabulario.
+
+Offer:
+  type: string
+  enum:
+    - design
+    - code
+    - contacts
+    - classes
+    - photo
+    - music
+    - ceramics
+    - english
+  description: |
+    Lo que el perfil **ofrece** a quien está cerca. Mismo catálogo cerrado que
+    `Seek`, con copy propio (`offer.<valor>`).
+
 KeyLabel:
   type: object
   additionalProperties: false
