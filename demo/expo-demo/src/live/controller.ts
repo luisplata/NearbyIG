@@ -592,6 +592,15 @@ export function createLiveController(ports: LiveControllerPorts): LiveController
       `[geo] presence=${result.status} region=${result.regionKey} zone=${result.zoneKey ?? 'none'} visibility=${result.visibility} fallback=${result.fallbackRequired}`,
     );
     if ('point' in target && result.fallbackRequired) {
+      // Una cuenta real no tiene zona demo: si el punto no cae en el catálogo,
+      // el gate muestra 'outside-zone' y no se manda demoZoneKey (el server lo
+      // rechazaría con LOCATION_REQUIRED).
+      if (state.session !== null && state.session.demoSlot === null && state.session.sourceType === 'human') {
+        presence = null;
+        set({ notice: 'outside-zone', zonePrompt: 'outside-zone', point: null, location: null });
+        log('[geo] account outside zone: no demo fallback');
+        return 'demo';
+      }
       // La visibilidad vigente se conserva: el fallback sólo corrige la zona.
       const fallback = await api.presence({ demoZoneKey: zoneKey }, visibility);
       diagnose({
@@ -1767,6 +1776,21 @@ export function createLiveController(ports: LiveControllerPorts): LiveController
    * latidos. Lo comparten el arranque demo y el login real; la única diferencia
    * es de dónde salió el token.
    */
+  /**
+   * Arranca los bucles de una sesión ya conectada. Lo comparten la demo (después
+   * de su presencia) y la cuenta (después del primer GPS): sin heartbeat la
+   * presencia vence a los 12 s, y sin stream/poll no hay radar en vivo.
+   */
+  const startLiveLoops = async (): Promise<void> => {
+    await connectStream();
+    startHeartbeat();
+    startPingPoll();
+    void refreshRows().then(loadSelf);
+    void refreshBlocks();
+    void refreshNotifications();
+    void refreshMatches();
+  };
+
   const activateSession = async (
     session: NonNullable<LiveState['session']>,
     zoneKey: string,
@@ -1795,15 +1819,7 @@ export function createLiveController(ports: LiveControllerPorts): LiveController
       degrade(error);
       return false;
     }
-    await connectStream();
-    startHeartbeat();
-    startPingPoll();
-    // El perfil propio no bloquea el arranque: llega un instante después y la UI
-    // ya está dibujando el catálogo. La campana y los bloqueos, tampoco.
-    void refreshRows().then(loadSelf);
-    void refreshBlocks();
-    void refreshNotifications();
-    void refreshMatches();
+    await startLiveLoops();
     return true;
   };
 
@@ -1993,6 +2009,16 @@ export function createLiveController(ports: LiveControllerPorts): LiveController
         set({ location, point: location === 'gps' ? geo.point : null });
         syncTracking();
         await refreshDiscovery();
+        // Una cuenta recién ubicada todavía no tiene stream ni heartbeat: sin
+        // esto la presencia vence a los 12 s y el radar queda vacío.
+        if (
+          location === 'gps' &&
+          current.demoSlot === null &&
+          current.sourceType === 'human' &&
+          state.status === 'idle'
+        ) {
+          await startLiveLoops();
+        }
       } catch (error) {
         failures += 1;
         if (failures >= 2) {

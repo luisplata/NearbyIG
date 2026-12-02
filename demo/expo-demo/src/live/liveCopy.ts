@@ -51,6 +51,7 @@ export const liveCopy = {
     'NearBy usa tu ubicación sólo mientras usás la app, para mostrar gente cerca. No se guarda ni se comparte.',
   locationRequired: 'Tu cuenta usa ubicación real. El modo de zona demo es sólo para la demo.',
   locationCta: 'Usar mi ubicación',
+  locationSearching: 'Buscando tu ubicación…',
   locationRetry: 'Reintentar',
   locationSettings: 'Abrir ajustes',
   locationLogout: 'Cerrar sesión',
