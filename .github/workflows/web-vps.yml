@@ -1,0 +1,106 @@
+name: web-vps
+
+# Compila el export web de Expo y lo publica en el VPS que sirve
+# `nearbyig.tech` (Caddy → /var/www/html).
+#
+# Por qué existe: `nearbyig.tech` no es GitHub Pages. El dominio lo termina Caddy
+# en 179.197.95.60 y el sitio vive en /var/www/html. Compilar y copiar a mano
+# dejaba el sitio desincronizado, y en Windows además convertía `/expo` en
+# `C:/Program Files/Git/expo` (MSYS path conversion). En Linux eso no pasa.
+#
+# Secrets/variables que necesita:
+#   VPS_SSH_KEY       clave privada de un deploy key dedicado (no la personal)
+#   VPS_KNOWN_HOSTS   salida de `ssh-keyscan -H 179.197.95.60`
+#   VPS_USER          deploy
+#   vars.VPS_HOST     179.197.95.60
+#   vars.NEARBYIG_API_URL, vars.NEARBYIG_GOOGLE_CLIENT_ID
+#
+# El usuario `deploy` tiene sudo NOPASSWD para el rsync final a /var/www/html.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'demo/**'
+      - 'contract/**'
+      - 'scripts/**'
+      - '.github/workflows/web-vps.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-vps
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '22.18.0'
+  SITE_DIR: site
+  REMOTE_STAGE: /tmp/nearbyig-site
+  REMOTE_WEB_PATH: /var/www/html
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install root tooling
+        run: npm ci
+
+      - name: Install Expo dependencies
+        run: npm --prefix demo/expo-demo ci
+
+      # Base `/expo` (el sitio vive en nearbyig.tech/expo/). En Linux el valor
+      # llega literal; el bug de Windows era MSYS convirtiéndolo en una ruta.
+      - name: Expo export
+        working-directory: demo/expo-demo
+        env:
+          EXPO_BASE_URL: /expo
+          EXPO_PUBLIC_API_URL: ${{ vars.NEARBYIG_API_URL }}
+          EXPO_PUBLIC_GOOGLE_CLIENT_ID: ${{ vars.NEARBYIG_GOOGLE_CLIENT_ID }}
+        run: npx expo export --platform web --output-dir dist --clear
+
+      - name: Assemble and audit site
+        env:
+          # El VPS sirve en la raíz: sin prefijo de proyecto de Pages.
+          PAGES_BASE_PATH: ''
+          PAGES_API_URL: ${{ vars.NEARBYIG_API_URL }}
+        run: node scripts/assemble-site.mjs --strict "$SITE_DIR"
+
+      - name: Configure SSH
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/vps
+          chmod 600 ~/.ssh/vps
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Stage and deploy to the VPS
+        env:
+          VPS_HOST: ${{ vars.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: |
+          set -euo pipefail
+          SSH="ssh -i $HOME/.ssh/vps -o IdentitiesOnly=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts"
+          $SSH "$VPS_USER@$VPS_HOST" "rm -rf $REMOTE_STAGE && mkdir -p $REMOTE_STAGE"
+          rsync -az --delete -e "$SSH" "$SITE_DIR/" "$VPS_USER@$VPS_HOST:$REMOTE_STAGE/"
+          $SSH "$VPS_USER@$VPS_HOST" \
+            "sudo rsync -a --delete $REMOTE_STAGE/ $REMOTE_WEB_PATH/ && sudo chown -R root:root $REMOTE_WEB_PATH"
+
+      - name: Smoke check
+        run: |
+          set -euo pipefail
+          test "$(curl -fsS https://nearbyig.tech/expo/ | grep -c '<title>NearBy</title>')" -eq 1
+          curl -fsS https://nearbyig.tech/expo/ | grep -q '/expo/_expo/static/js/web/'
+          echo "web-vps ok"
