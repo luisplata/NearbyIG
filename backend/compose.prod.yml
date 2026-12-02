@@ -71,6 +71,7 @@ services:
       DEMO_RESET_MIN_INTERVAL_MS: ${DEMO_RESET_MIN_INTERVAL_MS:-10000}
       SESSION_TTL_SECONDS: ${SESSION_TTL_SECONDS:-7200}
       DEFAULT_REGION_KEY: ${DEFAULT_REGION_KEY:-mx}
+      GOOGLE_CLIENT_IDS: ${GOOGLE_CLIENT_IDS:-}
     # Sólo loopback: el reverse proxy del host es el que ve internet y termina TLS.
     ports: !override ['127.0.0.1:${PORT:-3000}:3000']
     security_opt:
