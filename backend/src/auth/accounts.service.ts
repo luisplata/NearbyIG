@@ -169,7 +169,19 @@ export class AccountsService {
       [accountId],
     );
     const row = existing.rows[0];
-    if (row !== undefined) return row;
+    if (row !== undefined) {
+      // Cuentas creadas antes de photoUrl: completar el avatar de Google una
+      // vez. COALESCE respeta una foto propia si algún día se sube.
+      if (identity.picture !== null) {
+        await client.query(
+          `UPDATE profiles
+              SET photo_url = COALESCE(photo_url, $2), updated_at = now()
+            WHERE account_id = $1`,
+          [accountId, identity.picture],
+        );
+      }
+      return row;
+    }
 
     const nickname = displayName(identity.name, identity.email);
     const { rows } = await client.query<AccountProfileRow>(
