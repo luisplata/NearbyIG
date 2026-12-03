@@ -272,17 +272,19 @@ export function LiveProvider({
     }
     // Una cuenta persistida se restaura antes de decidir el login. La demo por
     // slots no se persiste: su sesión es efímera.
-    const stored = loadSession();
-    if (stored !== null) {
-      void controller.resume(stored);
-      return;
-    }
-    // Con Google configurado la sesión no arranca sola: el login decide si hay
-    // cuenta o si el usuario entra como demo.
-    if (authRequired) {
-      return;
-    }
-    void enable();
+    void (async () => {
+      const stored = await loadSession();
+      if (stored !== null) {
+        void controller.resume(stored);
+        return;
+      }
+      // Con Google configurado la sesión no arranca sola: el login decide si hay
+      // cuenta o si el usuario entra como demo.
+      if (authRequired) {
+        return;
+      }
+      void enable();
+    })();
   }, [autoStart, enable, settings, authRequired, controller]);
 
   useEffect(() => {

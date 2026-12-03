@@ -1,8 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Image, Platform, StyleSheet, Text, View } from 'react-native';
 
 import { fmt } from '../generated/copy';
 import { GOOGLE_IDENTITY_SCRIPT } from '../live/googleIdentity';
+import { signInWithGoogle } from '../live/googleSignIn';
 import { colors, fontFamily, fontSize, radii, space, text } from '../theme/theme';
 
 import { Button } from './Button';
@@ -33,6 +34,18 @@ export function GoogleAuthScreen({
 }) {
   const callbackRef = useRef(onCredential);
   callbackRef.current = onCredential;
+  const [nativeBusy, setNativeBusy] = useState(false);
+  const [nativeError, setNativeError] = useState<string | null>(null);
+
+  const signInNative = (): void => {
+    if (nativeBusy) return;
+    setNativeBusy(true);
+    setNativeError(null);
+    void signInWithGoogle(clientId)
+      .then((idToken) => onCredential(idToken))
+      .catch(() => setNativeError('No se pudo iniciar sesión con Google.'))
+      .finally(() => setNativeBusy(false));
+  };
 
   useEffect(() => {
     if (Platform.OS !== 'web') return;
@@ -116,10 +129,15 @@ export function GoogleAuthScreen({
         {Platform.OS === 'web' ? (
           <View nativeID="gsi-button" style={styles.gsi} />
         ) : (
-          <Text style={styles.nativeNote}>
-            El login con Google está disponible en la web. En la app se habilita con el client ID
-            de Android.
-          </Text>
+          <View style={styles.nativeActions}>
+            <Button
+              label={nativeBusy ? 'Conectando…' : 'Continuar con Google'}
+              onPress={signInNative}
+              disabled={nativeBusy}
+              fullWidth
+            />
+            {nativeError === null ? null : <Text style={styles.error}>{nativeError}</Text>}
+          </View>
         )}
 
         {busy ? <Text style={styles.busy}>Conectando…</Text> : null}
@@ -184,11 +202,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: space[1],
   },
-  nativeNote: {
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize[0],
-    textAlign: 'center',
-    color: colors.muted,
+  nativeActions: {
+    width: '100%',
     marginTop: space[1],
   },
   busy: {

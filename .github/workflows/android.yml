@@ -94,6 +94,7 @@ jobs:
         working-directory: demo/expo-demo
         env:
           EXPO_PUBLIC_API_URL: ${{ vars.NEARBYIG_API_URL }}
+          EXPO_PUBLIC_GOOGLE_CLIENT_ID: ${{ vars.NEARBYIG_GOOGLE_CLIENT_ID }}
         run: npx expo prebuild --platform android
 
       # Release autocontenido (ver cabecera). La variable va también acá porque es el
@@ -106,6 +107,7 @@ jobs:
         working-directory: demo/expo-demo/android
         env:
           EXPO_PUBLIC_API_URL: ${{ vars.NEARBYIG_API_URL }}
+          EXPO_PUBLIC_GOOGLE_CLIENT_ID: ${{ vars.NEARBYIG_GOOGLE_CLIENT_ID }}
           ABIS: ${{ inputs.abis }}
           GRADLE_OPTS: -Dorg.gradle.daemon=false
         run: |
