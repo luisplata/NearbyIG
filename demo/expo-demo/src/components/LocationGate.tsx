@@ -6,6 +6,7 @@ import type { ZonePromptCause } from '../live/types';
 import { colors, fontFamily, fontSize, radii, space } from '../theme/theme';
 
 import { Button } from './Button';
+import { LiveDebug } from './LiveDebug';
 
 /**
  * Puerta de ubicación para cuentas reales.
@@ -57,6 +58,11 @@ export function LocationGate({
         <Text style={styles.title}>{liveText('locationTitle')}</Text>
         <Text style={styles.lead}>{liveText('locationLead')}</Text>
         <Text style={styles.required}>{liveText('locationRequired')}</Text>
+
+        {/* El gate tapa la barra: sin el debug acá no hay forma de reportar qué
+            contestó el GPS ni qué dijo el server. Muestra precisión y estado,
+            nunca coordenadas. */}
+        <LiveDebug />
 
         {busy || reason === null || reason === 'initial' ? (
           <View style={styles.loading}>

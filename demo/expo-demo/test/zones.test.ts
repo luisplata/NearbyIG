@@ -103,8 +103,8 @@ describe('punto → zona', () => {
   });
 
   it('justo afuera del anillo tampoco, aunque esté cerca', () => {
-    // Al oeste del vértice más occidental de Cancún.
-    expect(zoneForPoint({ lat: 21.1619, lng: -86.95 })).toBeNull();
+    // Al oeste del borde de Cancún (-86.98), unos 8 km tierra adentro.
+    expect(zoneForPoint({ lat: 21.1619, lng: -87.05 })).toBeNull();
   });
 
   it('un punto con NaN no explota: no hay zona', () => {

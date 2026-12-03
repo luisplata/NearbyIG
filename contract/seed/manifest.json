@@ -9,7 +9,7 @@
     {
       "path": "catalog/zones.json",
       "rows": 2,
-      "sha256": "d3cde113fd70d63c183579b6ec4f67a8056e09e24bbb2c792c4307b617f16b6b"
+      "sha256": "5e6534776a78c69aed1bb995f6a8756dce0afcb42a66b5e4addebc67dd2103cf"
     },
     {
       "path": "catalog/profiles.mx.json",
@@ -22,7 +22,7 @@
       "sha256": "8bc54be6ded9ecc8b62c5f367826fb7c96e68e6e884f117ad752b8de8c9ee4ee"
     }
   ],
-  "seedId": "seed-da20652d4d2d",
+  "seedId": "seed-9efeaf462c38",
   "seedVersion": 1,
   "sources": {
     "fixtures": {
