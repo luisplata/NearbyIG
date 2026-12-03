@@ -766,7 +766,15 @@ describe('presencia con ubicación real', () => {
       },
     });
     const { controller, presenceCalls } = makeGeoController(server, async () => GPS_BUENOS_AIRES);
-    await controller.resume({ ...SESSION, demoSlot: null, profileId: 'acc-1' });
+    const accountSession = {
+      token: 'tok-1',
+      expiresAt: '2026-11-13T12:00:00.000Z',
+      regionKey: 'mx',
+      profileId: 'acc-1',
+      demoSlot: null,
+      sourceType: 'human' as const,
+    };
+    await controller.resume(accountSession);
 
     await controller.requestLocation();
     expect(JSON.parse(String(presenceCalls().at(-1)?.body))).toEqual({
