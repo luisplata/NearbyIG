@@ -50,6 +50,7 @@ permissions:
 # que no conecta.
 env:
   EXPO_PUBLIC_API_URL: https://api.nearbyig.tech
+  EXPO_PUBLIC_GOOGLE_CLIENT_ID: ${{ vars.NEARBYIG_GOOGLE_CLIENT_ID }}
 
 # Un solo release a la vez: dos runs paralelos calcularían el mismo versionCode
 # desde el mismo `ls-remote` y el segundo chocaría contra el tag del primero.
@@ -331,6 +332,22 @@ jobs:
           cp "$src" "$out"
           ls -l "$out"
 
+      # APK firmado con la upload key para distribuir en la piloto: no pasa por
+      # Play (sideload). El mismo plugin de firma del .aab lo firma.
+      - name: Assemble release APK (sideload)
+        working-directory: demo/expo-demo/android
+        env:
+          GRADLE_OPTS: -Dorg.gradle.daemon=false
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon --console=plain
+
+      - name: Upload apk artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NearbySocialClub-${{ steps.version.outputs.version }}-apk
+          path: demo/expo-demo/android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 90
+
       - name: Upload aab artifact
         uses: actions/upload-artifact@v4
         with:
@@ -357,6 +374,9 @@ jobs:
           # `NearbySocialClub-<versión>.aab`, no `app-release.aab`.
           ASSET="$RUNNER_TEMP/NearbySocialClub-$VERSION.aab"
           cp "$AAB" "$ASSET"
+          APK_SRC=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
+          APK_ASSET="$RUNNER_TEMP/NearbySocialClub-$VERSION.apk"
+          cp "$APK_SRC" "$APK_ASSET"
           NOTES="$RUNNER_TEMP/notes.md"
           # Sin tag previo no hay ventana: `git log ..HEAD` sería un rango inválido.
           range="HEAD"

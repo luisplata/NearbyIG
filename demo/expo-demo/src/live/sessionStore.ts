@@ -1,12 +1,12 @@
 import type { LiveSession } from './types';
 
 /**
- * Persistencia de la sesión de una **cuenta real**.
+ * Persistencia de la sesión de una **cuenta real** — versión web.
  *
- * Web: `sessionStorage` (vive mientras la pestaña esté abierta; no es
- * `localStorage` para no dejar el JWT en un disco compartido). Nativo: memoria
- * por ahora; el almacenamiento seguro (`expo-secure-store`) entra con el slice
- * de Android. La demo por slots no se persiste: su sesión es efímera a propósito.
+ * `sessionStorage` (vive mientras la pestaña esté abierta) y no `localStorage`,
+ * para no dejar el JWT en un disco compartido. La demo por slots no se persiste.
+ * `sessionStore.native.ts` usa SecureStore; este archivo es el que resuelven
+ * web y los tests.
  */
 const KEY = 'nearbyig.session';
 const hasSessionStorage =
@@ -35,11 +35,11 @@ export function saveSession(session: LiveSession): void {
   try {
     globalThis.sessionStorage.setItem(KEY, JSON.stringify(session));
   } catch {
-    // Modo privado/storage lleno: la sesión sigue en memoria.
+    // Modo privado / storage lleno: la sesión sigue en memoria.
   }
 }
 
-export function loadSession(): LiveSession | null {
+export async function loadSession(): Promise<LiveSession | null> {
   if (!hasSessionStorage) return memory;
   try {
     const raw = globalThis.sessionStorage.getItem(KEY);
