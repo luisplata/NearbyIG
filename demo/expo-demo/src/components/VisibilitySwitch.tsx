@@ -1,8 +1,8 @@
-import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { fmt } from '../generated/copy';
 import { focusRing } from '../theme/focusRing';
+import { useFocusVisible } from '../theme/useFocusVisible';
 import { colors, fontFamily, fontSize, space } from '../theme/theme';
 
 import { Icon } from './Icon';
@@ -27,7 +27,7 @@ export function VisibilitySwitch({
   disabled: boolean;
   onToggle: () => void;
 }) {
-  const [focused, setFocused] = useState(false);
+  const focus = useFocusVisible();
   const tone = visible ? colors.online : colors.danger;
   const label = fmt(visible ? 'settings.visible' : 'settings.hidden');
 
@@ -41,11 +41,12 @@ export function VisibilitySwitch({
       aria-disabled={disabled}
       disabled={disabled}
       onPress={onToggle}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
+      onFocus={focus.onFocus}
+      onBlur={focus.onBlur}
+      onPointerDown={focus.onPointerDown}
       style={({ pressed }) => [
         styles.button,
-        focusRing(focused && !disabled),
+        focusRing(focus.focused && !disabled),
         pressed && !disabled && styles.pressed,
         disabled && styles.disabled,
       ]}

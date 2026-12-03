@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { fmt } from '../generated/copy';
@@ -12,6 +11,7 @@ import {
 } from '../navigation/navItems';
 import type { DemoView } from '../state/types';
 import { focusRingInset } from '../theme/focusRing';
+import { useFocusVisible } from '../theme/useFocusVisible';
 import { colors, fontFamily, fontSize, space } from '../theme/theme';
 
 import { Icon } from './Icon';
@@ -68,7 +68,7 @@ function NavItemView({
   pings: number | undefined;
   onSelect: (item: NavItem) => void;
 }) {
-  const [focused, setFocused] = useState(false);
+  const focus = useFocusVisible();
   const color = selected ? colors.accent : colors.muted;
   const label = item.label;
 
@@ -79,9 +79,10 @@ function NavItemView({
       accessibilityState={{ selected }}
       aria-selected={selected}
       onPress={() => onSelect(item)}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
-      style={({ pressed }) => [styles.item, focusRingInset(focused), pressed && styles.pressed]}
+      onFocus={focus.onFocus}
+      onBlur={focus.onBlur}
+      onPointerDown={focus.onPointerDown}
+      style={({ pressed }) => [styles.item, focusRingInset(focus.focused), pressed && styles.pressed]}
     >
       <View style={styles.iconWrap}>
         <Icon name={item.icon} size={20} color={color} />

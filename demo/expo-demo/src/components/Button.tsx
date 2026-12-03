@@ -1,7 +1,7 @@
-import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { focusRing } from '../theme/focusRing';
+import { useFocusVisible } from '../theme/useFocusVisible';
 import { colors, fontFamily, fontSize, radii, space } from '../theme/theme';
 
 import { Icon, type IconName } from './Icon';
@@ -32,7 +32,7 @@ export function Button({
   icon,
   fullWidth = false,
 }: ButtonProps) {
-  const [focused, setFocused] = useState(false);
+  const focus = useFocusVisible();
   const tone = variant === 'primary' ? colors.text : variant === 'danger' ? colors.danger : colors.text;
 
   return (
@@ -42,13 +42,14 @@ export function Button({
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
+      onFocus={focus.onFocus}
+      onBlur={focus.onBlur}
+      onPointerDown={focus.onPointerDown}
       style={({ pressed }) => [
         styles.base,
         variantStyles[variant],
         fullWidth && styles.fullWidth,
-        focusRing(focused),
+        focusRing(focus.focused),
         pressed && !disabled && styles.pressed,
         disabled && styles.disabled,
       ]}
