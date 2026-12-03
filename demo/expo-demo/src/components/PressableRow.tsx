@@ -1,8 +1,8 @@
-import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Pressable, type StyleProp, type ViewStyle } from 'react-native';
 
 import { focusRing } from '../theme/focusRing';
+import { useFocusVisible } from '../theme/useFocusVisible';
 
 /**
  * Fila/contendor presionable con foco visible y etiqueta semántica. Es la base
@@ -24,7 +24,7 @@ export function PressableRow({
   children: ReactNode;
   accessibilityState?: { selected?: boolean; disabled?: boolean };
 }) {
-  const [focused, setFocused] = useState(false);
+  const focus = useFocusVisible();
 
   return (
     <Pressable
@@ -32,9 +32,10 @@ export function PressableRow({
       accessibilityLabel={accessibilityLabel}
       accessibilityState={accessibilityState}
       onPress={onPress}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
-      style={({ pressed }) => [style, focusRing(focused), pressed && pressedStyle]}
+      onFocus={focus.onFocus}
+      onBlur={focus.onBlur}
+      onPointerDown={focus.onPointerDown}
+      style={({ pressed }) => [style, focusRing(focus.focused), pressed && pressedStyle]}
     >
       {children}
     </Pressable>

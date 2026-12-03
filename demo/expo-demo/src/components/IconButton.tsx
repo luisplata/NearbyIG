@@ -1,7 +1,7 @@
-import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { focusRing } from '../theme/focusRing';
+import { useFocusVisible } from '../theme/useFocusVisible';
 import { colors, fontSize, space } from '../theme/theme';
 
 import { Icon, type IconName } from './Icon';
@@ -20,16 +20,17 @@ export function IconButton({
   size?: number;
   color?: string;
 }) {
-  const [focused, setFocused] = useState(false);
+  const focus = useFocusVisible();
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
-      style={({ pressed }) => [styles.button, focusRing(focused), pressed && styles.pressed]}
+      onFocus={focus.onFocus}
+      onBlur={focus.onBlur}
+      onPointerDown={focus.onPointerDown}
+      style={({ pressed }) => [styles.button, focusRing(focus.focused), pressed && styles.pressed]}
     >
       <Icon name={icon} size={size} color={color} />
     </Pressable>

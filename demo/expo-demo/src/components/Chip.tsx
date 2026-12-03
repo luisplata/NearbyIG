@@ -1,7 +1,7 @@
-import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { focusRing } from '../theme/focusRing';
+import { useFocusVisible } from '../theme/useFocusVisible';
 import { colors, fontFamily, fontSize, radii, space } from '../theme/theme';
 
 import { Icon, type IconName } from './Icon';
@@ -24,7 +24,7 @@ export type ChipProps = {
  * aparece como dos bordes distintos.
  */
 export function Chip({ label, selected = false, onPress, emphasis = false, icon }: ChipProps) {
-  const [focused, setFocused] = useState(false);
+  const focus = useFocusVisible();
   const foreground = emphasis ? colors.bg : selected ? colors.accent : colors.muted;
   const background = emphasis ? colors.accent : colors.surfaceAlt;
 
@@ -59,11 +59,12 @@ export function Chip({ label, selected = false, onPress, emphasis = false, icon 
       accessibilityLabel={label}
       accessibilityState={{ selected }}
       onPress={onPress}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
+      onFocus={focus.onFocus}
+      onBlur={focus.onBlur}
+      onPointerDown={focus.onPointerDown}
       style={({ pressed }) => [
         styles.pressable,
-        focusRing(focused),
+        focusRing(focus.focused),
         pressed && styles.pressed,
       ]}
     >
