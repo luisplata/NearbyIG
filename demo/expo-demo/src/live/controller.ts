@@ -577,7 +577,7 @@ export function createLiveController(ports: LiveControllerPorts): LiveController
    */
   const registerPresence = async (
     target: PresenceTarget,
-    zoneKey: string,
+    zoneKey: string | null,
     visibility?: Visibility,
   ): Promise<LiveLocation> => {
     if (api === null) {
@@ -614,6 +614,13 @@ export function createLiveController(ports: LiveControllerPorts): LiveController
         presence = null;
         set({ notice: 'outside-zone', zonePrompt: 'outside-zone', point: null, location: null });
         log('[geo] account outside zone: no demo fallback');
+        return 'demo';
+      }
+      // Sin zona local no hay zona demo a la que caer: el punto vino fuera del
+      // catálogo y la cuenta ya se rechazó arriba. Un invitado no puede llegar
+      // acá sin zona, pero el guard deja el tipo honesto.
+      if (zoneKey === null) {
+        set({ notice: 'outside-zone', zonePrompt: 'outside-zone', point: null });
         return 'demo';
       }
       // La visibilidad vigente se conserva: el fallback sólo corrige la zona.
@@ -1994,28 +2001,32 @@ export function createLiveController(ports: LiveControllerPorts): LiveController
         return;
       }
       const zoneKey = zoneForPoint(geo.point);
+      const current = state.session;
+      const isAccountSession =
+        current !== null && current.demoSlot === null && current.sourceType === 'human';
       log(
-        `[geo] request=ok accuracy=${geo.accuracyM === null ? 'desconocida' : `${geo.accuracyM}m`} zone=${zoneKey ?? 'none'}`,
+        `[geo] request=ok accuracy=${geo.accuracyM === null ? 'desconocida' : `${geo.accuracyM}m`} zone=${zoneKey ?? 'none'} account=${isAccountSession}`,
       );
-      if (zoneKey === null) {
-        // Fuera de México y Colombia: no se manda un punto que el server va a
-        // rechazar ni se abre una sesión en una región que no es la del usuario.
+      // Una cuenta real no se filtra acá: el server es la autoridad, puede
+      // mudarla de región y, si el punto no cae en ninguna zona, guarda la
+      // presencia con el punto y `fallbackRequired`. Un invitado sí necesita la
+      // zona antes de abrir sesión: sin región no hay sesión que abrir.
+      if (zoneKey === null && !isAccountSession) {
         set({ zonePrompt: 'outside-zone', point: null });
         return;
       }
-      const regionKey = regionForZone(zoneKey);
-      if (regionKey === null) {
+      const regionKey = zoneKey === null ? null : regionForZone(zoneKey);
+      if (regionKey === null && !isAccountSession) {
         set({ zonePrompt: 'outside-zone' });
         return;
       }
-      const current = state.session;
       if (current === null) {
+        if (zoneKey === null) return;
         applyZone(zoneKey);
         await openSessionWith(zoneKey, geo.point);
         return;
       }
-      const isAccountSession = current.demoSlot === null && current.sourceType === 'human';
-      if (!isAccountSession && current.regionKey !== regionKey) {
+      if (!isAccountSession && zoneKey !== null && current.regionKey !== regionKey) {
         // La zona del punto es de otra región: una sesión demo no sirve.
         await closeSession(true);
         if (api !== null) {
@@ -2026,7 +2037,7 @@ export function createLiveController(ports: LiveControllerPorts): LiveController
         return;
       }
       try {
-        applyZone(zoneKey);
+        if (zoneKey !== null) applyZone(zoneKey);
         const location = await registerPresence({ point: geo.point }, zoneKey);
         set({ location, point: location === 'gps' ? geo.point : null });
         syncTracking();
