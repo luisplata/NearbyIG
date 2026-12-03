@@ -745,6 +745,37 @@ describe('presencia con ubicación real', () => {
     expect(controller.getState().location).toBe('demo');
   });
 
+  it('una cuenta manda el punto fuera del polígono y el server decide', async () => {
+    // El polígono local es una copia del catálogo y puede quedar corto (zona
+    // hotelera sur, municipios del conurbano). Para una cuenta la autoridad es
+    // el server: el punto se manda igual, se guarda en `presence` y el
+    // `fallbackRequired` es el que explica el gate.
+    const server = makeServer({
+      'PUT /api/presence': (_url, init) => {
+        const body = init.body === undefined ? {} : (JSON.parse(init.body) as Record<string, unknown>);
+        return {
+          status: 200,
+          body: JSON.stringify({
+            profileId: 'acc-1',
+            regionKey: 'mx',
+            zoneKey: null,
+            online: true,
+            fallbackRequired: body['point'] !== undefined,
+          }),
+        };
+      },
+    });
+    const { controller, presenceCalls } = makeGeoController(server, async () => GPS_BUENOS_AIRES);
+    await controller.resume({ ...SESSION, demoSlot: null, profileId: 'acc-1' });
+
+    await controller.requestLocation();
+    expect(JSON.parse(String(presenceCalls().at(-1)?.body))).toEqual({
+      point: { lat: -34.5889, lng: -58.4306 },
+    });
+    expect(controller.getState().zonePrompt).toBe('outside-zone');
+    expect(controller.getState().location).toBe('demo');
+  });
+
   it('si el server responde fallbackRequired, se re-registra con la zona y avisa', async () => {
     const server = makeServer({
       'PUT /api/presence': (_url, init) => {
