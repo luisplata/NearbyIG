@@ -60,6 +60,8 @@ services:
       dockerfile: backend/Dockerfile
       target: runtime
     image: nearbyig-api:local
+    volumes:
+      - media_data:/media
     environment:
       NODE_ENV: production
       PORT: 3000
@@ -96,3 +98,4 @@ services:
 
 volumes:
   pgdata:
+  media_data:

@@ -94,7 +94,7 @@ info:
     `x-contract-id` es el hash corto (12 hex de SHA-256) del documento canónico
     con este mismo campo reemplazado por `pending`, para que el hash no dependa
     de sí mismo. `contract:validate` lo recalcula y falla si no coincide.
-  x-contract-id: 'a8cec926159f'
+  x-contract-id: 'aeacb4941814'
 
 servers:
   - url: http://localhost:3000
@@ -212,6 +212,8 @@ paths:
     $ref: './paths/matches.yaml#/matches-read'
   /me:
     $ref: './paths/me.yaml#/me'
+  /me/photo:
+    $ref: './paths/me.yaml#/photo'
   /blocks:
     $ref: './paths/blocks.yaml#/blocks'
   /blocks/{profileId}:

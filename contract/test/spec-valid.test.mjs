@@ -54,6 +54,7 @@ const EXPECTED_OPERATIONS = [
   'GET /me',
   'PATCH /me',
   'DELETE /me',
+  'POST /me/photo',
   'GET /blocks',
   'POST /blocks',
   'DELETE /blocks/{profileId}',

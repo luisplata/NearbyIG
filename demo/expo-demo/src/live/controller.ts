@@ -256,6 +256,8 @@ export type LiveController = {
   deleteAccount(): Promise<LiveActionResult>;
   /** `PATCH /me`: onboarding/edición. Actualiza `self` y baja la bandera. */
   updateMe(patch: ProfileUpdate): Promise<LiveActionResult>;
+  /** `POST /me/photo`: sube la foto (base64) y refresca `self`. */
+  uploadPhoto(data: string): Promise<LiveActionResult>;
   stop(): Promise<void>;
   refresh(): Promise<void>;
   /**
@@ -1909,6 +1911,18 @@ export function createLiveController(ports: LiveControllerPorts): LiveController
           code: error instanceof LiveApiError ? error.code : null,
           onboardingRequired: false,
         };
+      }
+    },
+    uploadPhoto: async (data) => {
+      if (api === null || state.session === null) {
+        return { ok: false, code: 'UNAUTHENTICATED' };
+      }
+      try {
+        const row = await api.uploadPhoto(data);
+        set({ self: row, selfSource: 'me' });
+        return { ok: true, code: null };
+      } catch (error) {
+        return { ok: false, code: error instanceof LiveApiError ? error.code : null };
       }
     },
     updateMe: async (patch) => {

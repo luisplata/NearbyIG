@@ -89,6 +89,10 @@ export interface AppConfig {
    * entrando por slots. No es un secreto: viaja en el bundle del cliente.
    */
   readonly googleClientIds: readonly string[];
+  /** Directorio donde viven las fotos subidas (volumen montado). */
+  readonly mediaDir: string;
+  /** Tope de bytes por foto. */
+  readonly mediaMaxBytes: number;
 }
 
 export const DEV_JWT_SECRET = 'dev-only-insecure-jwt-secret-change-me';
@@ -289,5 +293,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
         )
       : 0,
     googleClientIds: parseGoogleClientIds(env.GOOGLE_CLIENT_IDS),
+    mediaDir: env.MEDIA_DIR?.trim() || '/media',
+    mediaMaxBytes: parseInteger('MEDIA_MAX_BYTES', env.MEDIA_MAX_BYTES, 5 * 1024 * 1024, 1024, 50 * 1024 * 1024),
   };
 }

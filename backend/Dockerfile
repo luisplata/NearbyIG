@@ -51,6 +51,9 @@ COPY backend/scripts ./scripts
 COPY contract/catalog /seed/catalog
 COPY contract/seed /seed/seed
 EXPOSE 3000
+# Volumen de fotos: el directorio lo crea la imagen y queda de `node`, que es
+# quien escribe. El volumen montado en el host hereda este dueño.
+RUN mkdir -p /media && chown node:node /media
 # La imagen trae el usuario `node` (uid 1000): la API no corre como root.
 USER node
 # Healthcheck de la imagen, no sólo del compose: `docker run` suelto también

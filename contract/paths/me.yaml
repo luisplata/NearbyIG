@@ -118,3 +118,38 @@ me:
       '500':
         $ref: '../openapi.yaml#/components/responses/Internal'
     x-implementation-sprint: 1
+
+photo:
+  post:
+    operationId: uploadSelfPhoto
+    summary: Sube la foto de perfil
+    description: |
+      Sube una imagen (jpeg, png o webp, hasta 5 MB) y la deja como foto de
+      perfil. El body es JSON con la imagen en base64. El server la redimensiona
+      a 512x512, la sirve en `/media/<clave>` y borra la foto anterior. Una
+      sesión demo/invitado responde `404 PROFILE_NOT_FOUND`: no hay perfil al
+      que ponerle foto.
+    tags:
+      - profiles
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/profile.yaml#/PhotoUpload'
+    responses:
+      '200':
+        description: Perfil con la foto nueva (`photoUrl`).
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/profile.yaml#/SelfProfile'
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+      '404':
+        $ref: '../openapi.yaml#/components/responses/ProfileNotFound'
+      '422':
+        $ref: '../openapi.yaml#/components/responses/Unprocessable'
+      '500':
+        $ref: '../openapi.yaml#/components/responses/Internal'
+    x-implementation-sprint: 1

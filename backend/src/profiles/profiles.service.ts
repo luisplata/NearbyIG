@@ -1,6 +1,9 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { Inject } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { unlinkSync } from 'node:fs';
+import { join } from 'node:path';
 import { Pool } from 'pg';
+import { APP_CONFIG } from '../config/config.module';
+import type { AppConfig } from '../config/env';
 import { PG_POOL } from '../db/database.module';
 import type { SourceType } from '../auth/session.types';
 
@@ -150,7 +153,10 @@ export function toProfileSummary(row: ProfileRow): ProfileSummary {
 export class ProfilesService {
   private readonly logger = new Logger(ProfilesService.name);
 
-  constructor(@Inject(PG_POOL) private readonly pool: Pool) {}
+  constructor(
+    @Inject(PG_POOL) private readonly pool: Pool,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
+  ) {}
 
   async listByRegion(regionKey: string): Promise<ProfileSummary[]> {
     const { rows } = await this.pool.query<ProfileRow>(
@@ -251,6 +257,20 @@ export class ProfilesService {
           WHERE account_id = $1 AND revoked_at IS NULL`,
         [accountId],
       );
+      // Las fotos subidas se borran con la cuenta: primero los archivos y
+      // después las filas. No son parte de la identidad del perfil.
+      const media = await client.query<{ key: string }>(
+        'SELECT key FROM media WHERE account_id = $1',
+        [accountId],
+      );
+      for (const row of media.rows) {
+        try {
+          unlinkSync(join(this.config.mediaDir, row.key));
+        } catch {
+          // El archivo ya no existe: no es un error de borrado de cuenta.
+        }
+      }
+      await client.query('DELETE FROM media WHERE account_id = $1', [accountId]);
       await client.query('DELETE FROM profiles WHERE account_id = $1', [accountId]);
       await client.query('DELETE FROM accounts WHERE account_id = $1', [accountId]);
       await client.query('COMMIT');

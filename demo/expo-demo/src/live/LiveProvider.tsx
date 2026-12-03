@@ -84,6 +84,8 @@ export type LiveBinding = {
   loginWithGoogle: (idToken: string) => Promise<LoginResult>;
   /** `PATCH /me`: onboarding/edición del perfil propio. */
   updateMe: (patch: ProfileUpdate) => Promise<LiveActionResult>;
+  /** `POST /me/photo`: sube la foto de perfil (base64). */
+  uploadPhoto: (data: string) => Promise<LiveActionResult>;
   /** Cierra la sesión de cuenta y borra el storage local. */
   logout: () => Promise<void>;
   /** `DELETE /me`: elimina la cuenta y deja la UI sin sesión. */
@@ -452,6 +454,7 @@ export function LiveProvider({
         googleClientId,
         loginWithGoogle: (idToken) => controller.loginWithGoogle(idToken),
         updateMe: (patch) => controller.updateMe(patch),
+        uploadPhoto: (data) => controller.uploadPhoto(data),
         logout: async () => {
           clearSession();
           await controller.stop();
