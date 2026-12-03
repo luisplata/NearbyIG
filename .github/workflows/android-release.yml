@@ -403,6 +403,7 @@ jobs:
 
           gh release create "v$VERSION" \
             "$ASSET" \
+            "$APK_ASSET" \
             --target "$GITHUB_SHA" \
             --title "NearBy $VERSION" \
             --notes-file "$NOTES"
