@@ -45,16 +45,20 @@ ilustración queda como fallback si el mapa no carga. Runbook en
 paridad de 15 puntos) en
 [`demo/CONTRACT.md`](demo/CONTRACT.md).
 
-El workflow `.github/workflows/pages.yml` valida el contrato, construye la app,
-audita el artefacto y lo publica. **GitHub Pages está habilitado** (Build and deployment →
-Source: **GitHub Actions**) y el primer deploy ya se completó.
+El workflow `.github/workflows/pages.yml` valida el contrato, corre los tests de la app
+y publica **sólo la landing y las páginas legales**. **GitHub Pages está habilitado**
+(Build and deployment → Source: **GitHub Actions**).
 
 Sitio vivo:
 
 | Ruta | Contenido |
 |---|---|
-| `https://luisplata.github.io/NearbyIG/` | landing con datasetId y el enlace a la demo |
-| `https://luisplata.github.io/NearbyIG/expo/` | demo Expo web |
+| `https://nearbyig.tech/expo/` | demo Expo web (canónica) |
+| `https://luisplata.github.io/NearbyIG/` | landing con datasetId |
+| `https://luisplata.github.io/NearbyIG/privacidad/` | política de privacidad |
+
+La app no se publica en Pages a propósito: el botón “Abrir la app” de la landing navega
+al origen canónico.
 
 Dataset publicado: `ds-bd430de1` (schema 2). Las tres páginas comparten el mismo contrato.
 

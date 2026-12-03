@@ -5,9 +5,10 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 /**
- * El deploy es un contrato: un solo workflow **de Pages**, base path resuelto antes
- * de los builds, gate antes del upload y permisos de Pages sólo en el job de deploy.
- * Estos checks son estáticos: no reemplazan la corrida real en Actions.
+ * El deploy es un contrato: un solo workflow **de Pages**, que publica únicamente
+ * la landing y las páginas legales, gate antes del upload y permisos de Pages sólo
+ * en el job de deploy. Estos checks son estáticos: no reemplazan la corrida real
+ * en Actions.
  *
  * Otros workflows están permitidos mientras no publiquen Pages. `contract.yml`, por
  * ejemplo, sólo corre el gate del contrato: leer el directorio entero no dice nada
@@ -98,58 +99,59 @@ test('checks corre validación, drift, tests y builds de verificación', () => {
   assert.ok(!checks.includes('upload-pages-artifact'), 'checks no debe subir artefactos');
 });
 
-test('configure-pages resuelve el base path antes de cualquier build', () => {
+test('el build no resuelve base path ni compila nada', () => {
   const build = job('build');
-  const firstUses = [...build.matchAll(/uses: (\S+)/g)].map((match) => match[1]);
-  assert.equal(firstUses[0], 'actions/checkout@v4');
-  assert.equal(firstUses[1], 'actions/configure-pages@v5', 'configure-pages debe ser la primera action después del checkout');
-
-  const configureAt = build.indexOf('configure-pages@v5');
-  for (const marker of ['Expo export', 'assemble-site.mjs']) {
-    assert.ok(configureAt < build.indexOf(marker), `configure-pages debe preceder a "${marker}"`);
-  }
-
-  // `checks` no construye nada: no necesita leer el sitio de Pages.
-  assert.ok(!job('checks').includes('configure-pages'), 'checks no debe resolver el base path');
+  // La landing se copia tal cual: los enlaces son relativos o apuntan al origen
+  // canónico, así que no hacen falta base path, Node ni bundler.
+  assert.ok(!build.includes('configure-pages'), 'Pages no necesita leer el sitio');
+  assert.ok(!build.includes('setup-node'), 'el build no compila: no necesita Node');
+  assert.ok(!build.includes('npm ci'), 'el build no instala dependencias');
 });
 
-test('los builds consumen el base path resuelto, sin hardcodear /NearbyIG', () => {
+test('el build copia sólo la landing y las páginas legales', () => {
   const build = job('build');
-  assert.ok(build.includes('EXPO_BASE_URL: ${{ steps.pages.outputs.base_path }}/expo'));
+  assert.ok(build.includes('cp -R demo/landing/. pages-site/'), 'falta la copia de demo/landing');
+  assert.match(build, /path: pages-site/);
+  assert.ok(!build.includes('Expo export'), 'Pages no debe compilar la app Expo');
+  assert.ok(!build.includes('assemble-site.mjs'), 'Pages no debe ensamblar el sitio completo');
   assert.ok(!/\/NearbyIG/.test(source), 'el workflow no debe hardcodear el nombre del repo');
-  assert.equal((build.match(/PAGES_BASE_PATH: \$\{\{ steps\.pages\.outputs\.base_path \}\}/g) ?? []).length, 1);
 });
 
 test('fija Node 22 y no reintroduce el toolchain retirado', () => {
-  assert.equal((source.match(/node-version: 22/g) ?? []).length, 2);
+  assert.ok(source.includes('node-version: 22'), 'checks debe fijar Node 22');
   // La aguja va por fragmentos (mismo patrón que `demo-cleanliness.test.mjs`): el
   // guard de no-reintroducción escanea `scripts/` y no debe auto-detectarse.
   const legacy = new RegExp(['flu', 'tter'].join(''), 'i');
   assert.ok(!legacy.test(source), 'pages.yml no debe referenciar el toolchain retirado');
 });
 
-test('audita el artefacto antes de subirlo', () => {
+test('sube la landing después de copiarla', () => {
   const build = job('build');
-  const assembleAt = build.indexOf('node scripts/assemble-site.mjs --strict site');
+  const copyAt = build.indexOf('cp -R demo/landing/. pages-site/');
   const uploadAt = build.indexOf('actions/upload-pages-artifact@v4');
-  assert.ok(assembleAt >= 0, 'build debe ensamblar y auditar site/');
-  assert.ok(uploadAt > assembleAt, 'la auditoría debe correr antes del upload');
-  assert.ok(build.includes('path: site'), 'el upload debe apuntar al artefacto site/');
+  assert.ok(copyAt >= 0, 'build debe copiar demo/landing');
+  assert.ok(uploadAt > copyAt, 'la copia debe correr antes del upload');
+  assert.ok(build.includes('path: pages-site'), 'el upload debe apuntar a pages-site/');
   assert.ok(!build.includes('include-hidden-files'), 'no usar inputs no soportados por upload-pages-artifact@v4');
 });
 
-test('los docs del contrato se construyen en build y nunca en checks ni deploy', () => {
+test('Pages no construye el contrato ni la app Expo', () => {
   const build = job('build');
-  const docsAt = build.indexOf('npm run contract:docs');
-  const assembleAt = build.indexOf('node scripts/assemble-site.mjs --strict site');
-  assert.ok(docsAt >= 0, 'build debe generar el doc estático del contrato');
-  assert.ok(docsAt > build.indexOf('npm ci'), 'los docs se generan después de instalar el tooling');
-  assert.ok(docsAt < assembleAt, 'los docs se generan antes del ensamblado (que los audita)');
-
-  // El PR no publica: `checks` valida, `deploy` sólo despliega el artefacto auditado.
-  for (const name of ['checks', 'deploy']) {
-    assert.ok(!job(name).includes('contract:docs'), `${name} no debe construir los docs del contrato`);
+  for (const marker of ['npm run contract:docs', 'Expo export', 'assemble-site.mjs']) {
+    assert.ok(!build.includes(marker), `Pages no debe construir ${marker}`);
   }
+});
+
+test('la copia de Pages enlaza la app en el origen canónico', () => {
+  const build = job('build');
+  assert.match(
+    build,
+    /sed -i .*https:\/\/nearbyig\.tech\/expo\//,
+    'el build debe reescribir ./expo/ al origen canónico (Pages no publica la app)',
+  );
+  // La fuente sigue relativa: el audit del sitio canónico la exige así.
+  const landing = readFileSync(join(ROOT, 'demo', 'landing', 'index.html'), 'utf8');
+  assert.ok(landing.includes('href="./expo/"'), 'la fuente debe seguir enlazando ./expo/');
 });
 
 test('publica con permisos de Pages sólo en el job de deploy', () => {
@@ -166,10 +168,10 @@ test('publica con permisos de Pages sólo en el job de deploy', () => {
   }
 });
 
-test('el nivel workflow concede pages: read para configure-pages', () => {
+test('el nivel workflow sólo lee el repo y pages: write vive en deploy', () => {
   const permissions = source.slice(source.indexOf('\npermissions:'), source.indexOf('\nconcurrency:'));
   assert.match(permissions, /contents: read/);
-  assert.match(permissions, /pages: read/);
+  assert.ok(!/pages: read/.test(permissions), 'nadie lee el sitio de Pages: no hace falta pages: read');
   assert.ok(!/pages: write/.test(permissions), 'pages: write no debe estar a nivel workflow');
-  assert.equal((source.match(/^\s+pages: read$/gm) ?? []).length, 1, 'pages: read se declara una sola vez');
+  assert.equal((source.match(/^\s+pages: write$/gm) ?? []).length, 1, 'pages: write se declara una sola vez');
 });
