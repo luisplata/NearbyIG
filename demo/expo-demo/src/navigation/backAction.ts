@@ -9,22 +9,21 @@ import type { DemoOverlay } from '../state/types';
  * tabla en `test/backAction.test.ts` y el shell queda reducido a aplicar el
  * efecto.
  *
- * **Por qué el orden de los sheets es zone → profiles → sim.** No es un orden
- * mental de importancia: es el orden de pintado del JSX. `ZoneSheet` es el
- * último hijo de la pila absoluta del shell, así que queda arriba del selector
- * de perfiles y del de simulación. Back cierra lo que se ve, no lo que "importa".
+ * **Por qué el orden de los sheets es zone → sim.** No es un orden mental de
+ * importancia: es el orden de pintado del JSX. `ZoneSheet` es el último hijo de
+ * la pila absoluta del shell, así que queda arriba del de simulación. Back
+ * cierra lo que se ve, no lo que "importa".
  */
 
-export type SheetId = 'zone' | 'profiles' | 'sim';
+export type SheetId = 'zone' | 'sim';
 
 export type SheetFlags = {
   sim: boolean;
-  profiles: boolean;
   zone: boolean;
 };
 
 /** De arriba hacia abajo: el primero abierto es el que se cierra. */
-export const SHEET_PRECEDENCE = ['zone', 'profiles', 'sim'] as const;
+export const SHEET_PRECEDENCE = ['zone', 'sim'] as const;
 
 export function topSheet(flags: SheetFlags): SheetId | null {
   for (const sheet of SHEET_PRECEDENCE) {

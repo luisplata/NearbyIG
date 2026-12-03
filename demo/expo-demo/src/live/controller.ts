@@ -601,7 +601,6 @@ export function createLiveController(ports: LiveControllerPorts): LiveController
       set({ session: moved });
       saveSession(moved);
     }
-    if (result.zoneKey !== null) applyZone(result.zoneKey);
     log(
       `[geo] presence=${result.status} region=${result.regionKey} zone=${result.zoneKey ?? 'none'} visibility=${result.visibility} fallback=${result.fallbackRequired}`,
     );

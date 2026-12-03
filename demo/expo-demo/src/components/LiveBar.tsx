@@ -32,7 +32,7 @@ import { LiveDebug } from './LiveDebug';
  * Sin API configurada (`EXPO_PUBLIC_API_URL` o `?api=`) la barra no se monta: el
  * artefacto publicado se ve exactamente como antes (CONTRACT.md §6 y §9).
  */
-export function LiveBar({ onOpenProfiles }: { onOpenProfiles: () => void }) {
+export function LiveBar() {
   const { state } = useDemo();
   const live = useLive();
   const isLive = state.source === 'live';
@@ -58,9 +58,6 @@ export function LiveBar({ onOpenProfiles }: { onOpenProfiles: () => void }) {
         <Text numberOfLines={1} style={[text.small, styles.status]}>
           {liveStatusText(state.source, live.state)}
         </Text>
-        {isLive && live.enabled ? (
-          <Chip label={liveText('changeProfile')} icon="person" onPress={onOpenProfiles} />
-        ) : null}
         {needsZone ? <Chip label={liveText('chooseZone')} onPress={live.openZoneSheet} /> : null}
         {offline ? <Chip label={liveText('retry')} onPress={() => void live.enable()} /> : null}
       </View>
