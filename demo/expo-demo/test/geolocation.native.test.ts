@@ -144,7 +144,7 @@ describe('requestNativePoint', () => {
     expect(seen).toEqual([4]);
   });
 
-  it('el timeout por defecto es el mismo de la lectura web (8 s)', () => {
-    expect(NATIVE_TIMEOUT_MS).toBe(8000);
+  it('el timeout nativo es más largo que el de la web (20 s)', () => {
+    expect(NATIVE_TIMEOUT_MS).toBe(20_000);
   });
 });

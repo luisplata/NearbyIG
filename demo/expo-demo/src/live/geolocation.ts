@@ -214,14 +214,21 @@ export function requestBrowserPoint(options?: GeoRequestOptions): Promise<GeoRes
  *
  * **Qué NO hace.** No mira `secureContext` (en nativo no existe: el binario
  * habla con el proveedor del sistema, no con un origen HTTP), no abre un canal
- * continuo de posiciones ni usa la última posición conocida, y no guarda nada.
- * Una lectura por gesto, como la web.
+ * continuo de posiciones y no guarda nada. Una lectura por gesto, como la web.
+ *
+ * **Timeout realista.** El temporizador arranca **después** del permiso, no
+ * antes: si el usuario tarda en aceptar el diálogo, no se le vence la lectura.
+ * Y si el GPS frío no contesta, se usa la última posición conocida (≤ 2 min)
+ * como red de seguridad; si no hay, recién ahí es `timeout`.
  */
 export type NativeLocationLike = {
   requestForegroundPermissionsAsync(): Promise<{ granted?: boolean } | null | undefined>;
   getCurrentPositionAsync(options?: { accuracy?: number }): Promise<{
     coords?: { latitude?: unknown; longitude?: unknown; accuracy?: number | null };
   }>;
+  getLastKnownPositionAsync?(options?: { maxAge?: number }): Promise<{
+    coords?: { latitude?: unknown; longitude?: unknown; accuracy?: number | null };
+  } | null>;
 };
 
 export type NativePointOptions = {
@@ -230,8 +237,11 @@ export type NativePointOptions = {
   accuracy?: number;
 };
 
-/** El mismo techo que el gesto web: 8 s dejan lugar a un GPS frío sin colgar la UI. */
-export const NATIVE_TIMEOUT_MS = TIMEOUT_MS;
+/**
+ * Nativo: 20 s. Un GPS frío en Android tarda más que los 8 s del navegador, y el
+ * timer arranca recién cuando el permiso ya está concedido.
+ */
+export const NATIVE_TIMEOUT_MS = 20_000;
 
 /**
  * `getCurrentPositionAsync` **no acepta timeout ni cancelación**. Se corre una
@@ -262,8 +272,29 @@ export function requestNativePoint(
       if (timer !== null) clearTimeout(timer);
       resolve(result);
     };
+    const settlePosition = (position: {
+      coords?: { latitude?: unknown; longitude?: unknown; accuracy?: number | null };
+    } | null | undefined): void => {
+      const point = pointFromPosition(position);
+      settle(
+        point === null
+          ? { status: 'unavailable' }
+          : { status: 'ok', point, accuracyM: roundAccuracy(position?.coords?.accuracy) },
+      );
+    };
 
-    timer = setTimeout(() => settle({ status: 'timeout' }), timeoutMs);
+    /** Red de seguridad: una lectura de hasta 2 min sirve para el radar. */
+    const lastKnown = async (): Promise<boolean> => {
+      if (typeof lib.getLastKnownPositionAsync !== 'function') return false;
+      try {
+        const position = await lib.getLastKnownPositionAsync({ maxAge: 120_000 });
+        if (position === null || position === undefined) return false;
+        settlePosition(position);
+        return true;
+      } catch {
+        return false;
+      }
+    };
 
     const read = async (): Promise<void> => {
       let permission: { granted?: boolean } | null | undefined;
@@ -280,21 +311,23 @@ export function requestNativePoint(
         settle({ status: 'denied' });
         return;
       }
-      let position: Awaited<ReturnType<NativeLocationLike['getCurrentPositionAsync']>>;
+
+      // El timer arranca recién con el permiso concedido: el diálogo del sistema
+      // puede tardar y no debe consumir la ventana del GPS.
+      timer = setTimeout(() => {
+        void (async () => {
+          if (!(await lastKnown())) settle({ status: 'timeout' });
+        })();
+      }, timeoutMs);
+
       try {
-        position = await lib.getCurrentPositionAsync(
+        const position = await lib.getCurrentPositionAsync(
           accuracy === undefined ? undefined : { accuracy },
         );
+        settlePosition(position);
       } catch {
-        settle({ status: 'unavailable' });
-        return;
+        if (!(await lastKnown())) settle({ status: 'unavailable' });
       }
-      const point = pointFromPosition(position);
-      settle(
-        point === null
-          ? { status: 'unavailable' }
-          : { status: 'ok', point, accuracyM: roundAccuracy(position?.coords?.accuracy) },
-      );
     };
 
     // `.catch` adjunto a propósito: el `settle` ya es idempotente, pero una
