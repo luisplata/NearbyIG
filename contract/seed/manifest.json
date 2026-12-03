@@ -1,5 +1,5 @@
 {
-  "contractId": "a8cec926159f",
+  "contractId": "aeacb4941814",
   "files": [
     {
       "path": "catalog/regions.json",
@@ -22,7 +22,7 @@
       "sha256": "8bc54be6ded9ecc8b62c5f367826fb7c96e68e6e884f117ad752b8de8c9ee4ee"
     }
   ],
-  "seedId": "seed-2d12cfac9eb0",
+  "seedId": "seed-da20652d4d2d",
   "seedVersion": 1,
   "sources": {
     "fixtures": {

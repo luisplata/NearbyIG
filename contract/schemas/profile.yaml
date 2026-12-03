@@ -375,3 +375,19 @@ ProfileUpdate:
       description: |
         `true` = el perfil ya tiene lo mínimo para publicarse. El server baja
         `onboarding_pending`; `false` no lo vuelve a subir.
+
+
+PhotoUpload:
+  type: object
+  additionalProperties: false
+  required:
+    - data
+  description: |
+    Body de `POST /me/photo`. La imagen viaja en base64 (JSON); el server la
+    decodifica, valida que sea una imagen y la redimensiona a 512x512. Tope de
+    5 MB sobre el binario decodificado.
+  properties:
+    data:
+      type: string
+      minLength: 1
+      description: Imagen jpeg/png/webp codificada en base64.

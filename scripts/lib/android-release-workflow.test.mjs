@@ -103,9 +103,14 @@ test('la única API horneable es el origen canónico de producción', () => {
 });
 
 test('el .aab sale con las 4 ABIs de gradle.properties', () => {
-  // `-PreactNativeArchitectures` existe en `android.yml` para el APK de un solo
-  // teléfono. Acá recortaría el bundle y dejaría afuera a los demás dispositivos.
-  assert.ok(!source.includes('-PreactNativeArchitectures'), 'el .aab no debe recortar ABIs');
+  // El `.aab` no recorta ABIs; el APK de sideload (paso aparte) sí puede ser
+  // arm64-only. Por eso el chequeo apunta a la línea del bundle, no al archivo.
+  const bundleLine = source.split('\n').find((line) => line.includes('bundleRelease'));
+  assert.ok(bundleLine !== undefined, 'falta el paso de bundleRelease');
+  assert.ok(
+    !bundleLine.includes('-PreactNativeArchitectures'),
+    'el .aab no debe recortar ABIs',
+  );
   assert.match(source, /\.\/gradlew bundleRelease/);
   // La verificación exige las 4 explícitas, no "alguna".
   for (const abi of ['armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64']) {

@@ -18,5 +18,6 @@ import { ProfilesService } from './profiles.service';
   imports: [AuthModule],
   controllers: [ProfilesController, MeController],
   providers: [ProfilesService],
+  exports: [ProfilesService],
 })
 export class ProfilesModule {}

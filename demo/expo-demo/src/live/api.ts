@@ -168,6 +168,8 @@ export type LiveApi = {
   me(): Promise<LiveProfileRow | null>;
   /** `PATCH /me`: edita el perfil propio y devuelve la fila actualizada. */
   updateMe(patch: ProfileUpdate): Promise<LiveProfileRow>;
+  /** `POST /me/photo`: sube la foto (base64) y devuelve el perfil actualizado. */
+  uploadPhoto(data: string): Promise<LiveProfileRow>;
   /** `DELETE /me`: borra cuenta y perfil. Sólo una sesión de cuenta. */
   deleteMe(): Promise<void>;
   createPing(targetProfileId: string): Promise<LivePing>;
@@ -692,6 +694,13 @@ export function createLiveApi({ baseUrl, fetchImpl }: CreateLiveApiOptions): Liv
     }
   };
 
+  // El server guarda `photoUrl` como ruta relativa (/media/<clave>); la UI lo
+  // necesita absoluto para cargarlo en un <img>. Se resuelve contra la base.
+  const absolutePhoto = (row: LiveProfileRow): LiveProfileRow =>
+    row.photoUrl !== undefined && row.photoUrl.startsWith('/')
+      ? { ...row, photoUrl: `${baseUrl}${row.photoUrl}` }
+      : row;
+
   const sessionWithToken = (payload: unknown): LiveSession => {
     const session = readSession(payload);
     token = session.token === '' ? null : session.token;
@@ -754,7 +763,7 @@ export function createLiveApi({ baseUrl, fetchImpl }: CreateLiveApiOptions): Liv
       readRows(
         (await request(`/demo/profiles${queryString({ regionKey })}`)).payload,
         'profiles',
-      ),
+      ).map(absolutePhoto),
     discovery: async (query) => {
       const response = await request(
         `/discovery${queryString({
@@ -765,7 +774,7 @@ export function createLiveApi({ baseUrl, fetchImpl }: CreateLiveApiOptions): Liv
           online: query.online,
         })}`,
       );
-      return readRows(response.payload, 'results');
+      return readRows(response.payload, 'results').map(absolutePhoto);
     },
 
     streamTicket: async () => {
@@ -790,7 +799,13 @@ export function createLiveApi({ baseUrl, fetchImpl }: CreateLiveApiOptions): Liv
       const response = await request('/me', { method: 'PATCH', body: patch });
       const row = readMe(response.payload);
       if (row === null) throw new Error('/me devolvió un perfil inválido');
-      return row;
+      return absolutePhoto(row);
+    },
+    uploadPhoto: async (data) => {
+      const response = await request('/me/photo', { method: 'POST', body: { data } });
+      const row = readMe(response.payload);
+      if (row === null) throw new Error('/me/photo devolvió un perfil inválido');
+      return absolutePhoto(row);
     },
     deleteMe: async () => {
       await request('/me', { method: 'DELETE' });
@@ -798,7 +813,8 @@ export function createLiveApi({ baseUrl, fetchImpl }: CreateLiveApiOptions): Liv
     me: async () => {
       try {
         const response = await request('/me');
-        return readMe(response.payload);
+        const row = readMe(response.payload);
+        return row === null ? null : absolutePhoto(row);
       } catch (error) {
         // El backend todavía no tiene `/me`: no es un error de la sesión, es una
         // operation que falta. El controller resuelve el perfil desde el catálogo.

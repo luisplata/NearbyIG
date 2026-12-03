@@ -3,7 +3,7 @@
  *
  * Source: contract/openapi.yaml
  * Generator: openapi-typescript 7.13.0 (pinned exact in package.json)
- * Contract: x-contract-id a8cec926159f
+ * Contract: x-contract-id aeacb4941814
  *
  * Type-only client: no runtime code and no imports. Regenerate with
  * `npm run contract:generate`. The drift gate is `npm run contract:generate:check`.
@@ -680,6 +680,30 @@ export interface paths {
          *     PROFILE_NOT_FOUND`; no hay fila que editar.
          */
         patch: operations["updateSelfProfile"];
+        trace?: never;
+    };
+    "/me/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sube la foto de perfil
+         * @description Sube una imagen (jpeg, png o webp, hasta 5 MB) y la deja como foto de
+         *     perfil. El body es JSON con la imagen en base64. El server la redimensiona
+         *     a 512x512, la sirve en `/media/<clave>` y borra la foto anterior. Una
+         *     sesión demo/invitado responde `404 PROFILE_NOT_FOUND`: no hay perfil al
+         *     que ponerle foto.
+         */
+        post: operations["uploadSelfPhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/blocks": {
@@ -2062,6 +2086,15 @@ export interface components {
              */
             completeOnboarding?: boolean;
         };
+        /**
+         * @description Body de `POST /me/photo`. La imagen viaja en base64 (JSON); el server la
+         *     decodifica, valida que sea una imagen y la redimensiona a 512x512. Tope de
+         *     5 MB sobre el binario decodificado.
+         */
+        PhotoUpload: {
+            /** @description Imagen jpeg/png/webp codificada en base64. */
+            data: string;
+        };
     };
     responses: {
         /**
@@ -3428,6 +3461,34 @@ export interface operations {
         };
         responses: {
             /** @description Perfil actualizado, con la forma de `SelfProfile`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelfProfile"];
+                };
+            };
+            401: components["responses"]["responses-Unauthorized"];
+            404: components["responses"]["responses-ProfileNotFound"];
+            422: components["responses"]["responses-Unprocessable"];
+            500: components["responses"]["responses-Internal"];
+        };
+    };
+    uploadSelfPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhotoUpload"];
+            };
+        };
+        responses: {
+            /** @description Perfil con la foto nueva (`photoUrl`). */
             200: {
                 headers: {
                     [name: string]: unknown;

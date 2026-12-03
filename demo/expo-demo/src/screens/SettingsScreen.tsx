@@ -7,6 +7,7 @@ import { toSelfView } from '../live/adapter';
 import { useLive } from '../live/LiveProvider';
 import { liveText } from '../live/liveCopy';
 import { prefsCopy } from '../live/prefsCopy';
+import { pickPhotoBase64 } from '../live/photoPicker';
 import { safetyCopy, safetyText } from '../live/safetyCopy';
 import { useGhost } from '../live/useGhost';
 import { useDemo } from '../state/DemoProvider';
@@ -49,6 +50,8 @@ export function SettingsScreen() {
   const [accountBusy, setAccountBusy] = useState(false);
   const [accountError, setAccountError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const liveMode = state.source === 'live' && live.enabled && live.state.session !== null;
   const isAccount =
     live.state.session !== null &&
@@ -118,6 +121,21 @@ export function SettingsScreen() {
     });
   };
 
+  const changePhoto = async (): Promise<void> => {
+    setPhotoBusy(true);
+    setPhotoError(null);
+    try {
+      const data = await pickPhotoBase64();
+      if (data === null) return;
+      const result = await live.uploadPhoto(data);
+      if (!result.ok) setPhotoError('No se pudo subir la foto.');
+    } catch {
+      setPhotoError('No se pudo elegir la foto.');
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
+
   const logout = (): void => {
     setAccountBusy(true);
     void live.logout().finally(() => {
@@ -167,15 +185,27 @@ export function SettingsScreen() {
       </View>
 
       {isAccount ? (
-        <Button
-          label="Editar perfil"
-          variant="outline"
-          fullWidth
-          onPress={() => {
-            setAccountError(null);
-            setEditing(true);
-          }}
-        />
+        <>
+          <Button
+            label="Editar perfil"
+            variant="outline"
+            fullWidth
+            onPress={() => {
+              setAccountError(null);
+              setEditing(true);
+            }}
+          />
+          <Button
+            label={photoBusy ? 'Subiendo…' : 'Cambiar foto'}
+            variant="outline"
+            fullWidth
+            disabled={photoBusy}
+            onPress={() => void changePhoto()}
+          />
+          {photoError === null ? null : (
+            <Text style={[text.small, styles.error]}>{photoError}</Text>
+          )}
+        </>
       ) : null}
 
       {state.source === 'live' && live.state.selfSource !== 'me' ? (

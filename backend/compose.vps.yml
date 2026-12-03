@@ -41,3 +41,4 @@ services:
   api:
     build: !reset null
     image: ${NEARBYIG_IMAGE:-nearbyig-api:local}
+    volumes: !reset ['/var/lib/nearbyig/media:/media']

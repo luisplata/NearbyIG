@@ -8,6 +8,7 @@ import { DatabaseModule } from './db/database.module';
 import { DiscoveryModule } from './discovery/discovery.module';
 import { EventsModule } from './events/events.module';
 import { HealthModule } from './health/health.module';
+import { MediaModule } from './media/media.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { PingsModule } from './pings/pings.module';
 import { PresenceModule } from './presence/presence.module';
@@ -41,6 +42,7 @@ import { ResetModule } from './reset/reset.module';
     DatabaseModule,
     RateLimitModule,
     HealthModule,
+    MediaModule,
     AuthModule,
     EventsModule,
     DiscoveryModule,
