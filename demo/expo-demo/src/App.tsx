@@ -14,7 +14,6 @@ import { OnboardingScreen } from './components/OnboardingScreen';
 import { LiveBar } from './components/LiveBar';
 import { MatchOverlay } from './components/MatchOverlay';
 import { Overlay, SheetLayer } from './components/Overlay';
-import { ProfilePickerSheet } from './components/ProfilePickerSheet';
 import { SimSheet } from './components/SimSheet';
 import { ToastHost } from './components/ToastHost';
 import { VisibilitySwitch } from './components/VisibilitySwitch';
@@ -110,7 +109,6 @@ function DemoShell() {
   const { state, dispatch } = useDemo();
   const live = useLive();
   const [simOpen, setSimOpen] = useState(false);
-  const [pickerOpen, setPickerOpen] = useState(false);
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [onboardingBusy, setOnboardingBusy] = useState(false);
@@ -143,7 +141,6 @@ function DemoShell() {
     switch (action.type) {
       case 'close-sheet':
         if (action.sheet === 'sim') setSimOpen(false);
-        else if (action.sheet === 'profiles') setPickerOpen(false);
         else live.dismissZoneSheet();
         return;
       case 'open-overlay':
@@ -182,7 +179,7 @@ function DemoShell() {
     hasProfile: false,
   });
   backRef.current = {
-    sheet: topSheet({ sim: simOpen, profiles: pickerOpen, zone: zonePrompt !== null }),
+    sheet: topSheet({ sim: simOpen, zone: zonePrompt !== null }),
     // La celebración no es `state.overlay`: se modela aparte porque tapa la vista.
     match: state.matchCelebration !== null,
     overlay: state.overlay,
@@ -355,7 +352,7 @@ function DemoShell() {
             </Text>
           )}
 
-          <LiveBar onOpenProfiles={() => setPickerOpen(true)} />
+          <LiveBar />
 
           {/* Aviso discreto y una sola vez: un toque desbloquea el audio. */}
           {soundBlocked ? (
@@ -403,12 +400,6 @@ function DemoShell() {
             {simOpen ? (
               <SheetLayer onClose={closeSheet}>
                 <SimSheet onClose={closeSheet} />
-              </SheetLayer>
-            ) : null}
-
-            {pickerOpen ? (
-              <SheetLayer onClose={() => setPickerOpen(false)}>
-                <ProfilePickerSheet onClose={() => setPickerOpen(false)} />
               </SheetLayer>
             ) : null}
 

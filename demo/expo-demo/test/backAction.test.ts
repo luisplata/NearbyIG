@@ -17,9 +17,9 @@ import {
  *
  * El orden de los sheets NO es mental, es el orden de pintado del JSX: el
  * `ZoneSheet` es el último hijo de la pila absoluta, así que queda arriba del
- * selector de perfiles y del de simulación. Back cierra lo que se ve.
+ * de simulación. Back cierra lo que se ve.
  */
-const NO_SHEET = { sim: false, profiles: false, zone: false };
+const NO_SHEET = { sim: false, zone: false };
 const NO_OVERLAY: BackState = { sheet: null, match: false, overlay: null, hasProfile: false };
 
 describe('topSheet', () => {
@@ -27,18 +27,17 @@ describe('topSheet', () => {
     expect(topSheet(NO_SHEET)).toBeNull();
   });
 
-  it('la zona gana sobre el selector de perfiles y sobre simulación', () => {
-    expect(SHEET_PRECEDENCE).toEqual(['zone', 'profiles', 'sim']);
-    expect(topSheet({ zone: true, profiles: true, sim: true })).toBe('zone');
-    expect(topSheet({ zone: false, profiles: true, sim: true })).toBe('profiles');
-    expect(topSheet({ zone: false, profiles: false, sim: true })).toBe('sim');
+  it('la zona gana sobre simulación', () => {
+    expect(SHEET_PRECEDENCE).toEqual(['zone', 'sim']);
+    expect(topSheet({ zone: true, sim: true })).toBe('zone');
+    expect(topSheet({ zone: false, sim: true })).toBe('sim');
   });
 });
 
 describe('nextBackAction', () => {
   it('un sheet abierto se cierra primero, con o sin overlay detrás', () => {
     for (const overlay of [null, 'profile', 'safety', 'chat', 'notifications'] as const) {
-      for (const sheet of ['zone', 'profiles', 'sim'] as const) {
+      for (const sheet of ['zone', 'sim'] as const) {
         expect(nextBackAction({ sheet, match: false, overlay, hasProfile: true })).toEqual({
           type: 'close-sheet',
           sheet,

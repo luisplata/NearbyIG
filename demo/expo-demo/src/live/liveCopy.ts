@@ -34,7 +34,6 @@ export const liveCopy = {
   profiles: '{count} perfiles',
   transportSse: 'stream',
   transportPolling: 'polling',
-  changeProfile: 'Cambiar perfil',
   retry: 'Reintentar',
   noticeUnreachable: 'No se pudo abrir la sesión live. Seguimos con el dataset local.',
   noticeSessionLost: 'La sesión se cerró (la tomó otra pestaña). Seguimos con el dataset local.',
