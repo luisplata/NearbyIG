@@ -27,7 +27,7 @@ curl -s -X POST https://api.example.com/demo/reset \
 - URL para los dos:
 
   ```text
-  https://luisplata.github.io/NearbyIG/expo/?api=https://api.example.com
+  https://nearbyig.tech/expo/?api=https://api.example.com
   ```
 
 - Dejá `?zone=cdmx` a mano en los dos si querés evitar el selector de zona.

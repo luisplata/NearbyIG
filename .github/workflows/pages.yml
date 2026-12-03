@@ -1,17 +1,18 @@
 name: pages
 
-# Un solo workflow publica un único artefacto de Pages:
+# GitHub Pages publica **sólo** la landing y las páginas legales:
 #   /            landing
-#   /expo/       demo Expo web
-#   /contract/   doc estático del contrato
+#   /privacidad/ /terminos/ /eliminar-cuenta/
+#
+# La app Expo y el doc del contrato viven en nearbyig.tech (Caddy/VPS), que es el
+# origen canónico. Duplicar Expo acá dejaba un segundo login con Google roto por
+# `origin_mismatch` en un link que cualquiera podía compartir.
 #
 # El sitio tiene que existir en Settings → Pages → Source: GitHub Actions.
-# Este workflow NO habilita Pages: si todavía no está habilitado, `configure-pages`
-# falla antes de cualquier build y no se publica nada (ver docs/pages-handoff.md).
+# Este workflow NO habilita Pages: si todavía no está habilitado, el deploy falla
+# y no se publica nada (ver docs/pages-handoff.md).
 #
-# `pages: read` a nivel workflow permite que `actions/configure-pages` lea el sitio
-# (GET /repos/{owner}/{repo}/pages) en los jobs que lo necesitan. Publicar sigue
-# exigiendo `pages: write` + `id-token: write`, declarados sólo en el job de deploy.
+# Sin Node ni base path: el artefacto es una copia literal de `demo/landing/`.
 
 on:
   push:
@@ -21,15 +22,14 @@ on:
 
 permissions:
   contents: read
-  pages: read
 
 concurrency:
   group: pages
   cancel-in-progress: true
 
 jobs:
-  # Validación del contrato y de la app Expo. Corre siempre, también en PR.
-  # Nada se construye si esto falla.
+  # Validación del contrato y de la app Expo. Corre siempre, también en PR:
+  # nada se publica si esto falla. No toca Pages ni sube artefactos.
   checks:
     name: checks
     runs-on: ubuntu-latest
@@ -68,97 +68,45 @@ jobs:
       - name: Expo tests (golden regression)
         run: npm --prefix demo/expo-demo run test
 
-  # Build + ensamblado + auditoría. Sólo en main (push o dispatch), nunca en PR.
+  # Copia la landing tal cual. Sólo en main (push o dispatch), nunca en PR.
   build:
     name: build
     needs: checks
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 5
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # Primero que los builds: el base path real ("" en sitio de usuario,
-      # /repo en sitio de proyecto). Nunca se hardcodea. Lee el sitio con el
-      # `pages: read` del nivel workflow.
-      - name: Resolve Pages base path
-        id: pages
-        uses: actions/configure-pages@v5
-
-      - name: Setup Node 22
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            demo/expo-demo/package-lock.json
-
-      # Evita dobles barras y barras finales antes de pasarlo a los builds.
-      - name: Check base path
-        env:
-          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+      # Los enlaces de la landing son relativos (o apuntan al origen canónico) y
+      # las páginas legales ya viven dentro de demo/landing/: no hay nada que
+      # compilar. `.nojekyll` evita que Jekyll filtre archivos con guión bajo.
+      - name: Assemble landing and legal pages
         run: |
           set -euo pipefail
-          case "$BASE_PATH" in
-            "")
-              echo "base_path vacío: sitio de usuario (/, /expo/, /contract/)"
-              ;;
-            /*)
-              if [ "${BASE_PATH%/}" != "$BASE_PATH" ]; then
-                echo "base_path con barra final: $BASE_PATH"
-                exit 1
-              fi
-              echo "base_path de proyecto: $BASE_PATH"
-              ;;
-            *)
-              echo "base_path inválido: $BASE_PATH"
-              exit 1
-              ;;
-          esac
+          rm -rf pages-site
+          mkdir -p pages-site
+          cp -R demo/landing/. pages-site/
+          touch pages-site/.nojekyll
 
-      - name: Install tooling
-        run: npm ci
-
-      # Doc estático del contrato: contract/dist/index.html, autocontenido y con
-      # la telemetría de Redoc apagada. Se publica en /contract/ y lo audita el
-      # ensamblado, así que falla antes de los builds si el doc no cierra.
-      - name: Build contract docs
-        run: npm run contract:docs
-
-      - name: Install Expo dependencies
-        run: npm --prefix demo/expo-demo ci
-
-      - name: Expo export
-        working-directory: demo/expo-demo
-        env:
-          # Expo exige barra inicial y prohíbe la final.
-          EXPO_BASE_URL: ${{ steps.pages.outputs.base_path }}/expo
-          # Endpoint del backend para el build. Se define como variable del repo
-          # (`NEARBYIG_API_URL`) porque un túnel cambia de URL: actualizás la
-          # variable y re-corrés el workflow, sin tocar código. Vacío ⇒ live
-          # deshabilitado y el artefacto queda como el mock.
-          EXPO_PUBLIC_API_URL: ${{ vars.NEARBYIG_API_URL }}
-          # Client ID público de Google (web). Sin esta variable el botón de
-          # Google no se renderiza y la demo sigue entrando por slots.
-          EXPO_PUBLIC_GOOGLE_CLIENT_ID: ${{ vars.NEARBYIG_GOOGLE_CLIENT_ID }}
-        run: npx expo export --platform web --output-dir dist --clear
-
-      # Ensambla site/ y audita: landing + expo, /contract/, denylist,
-      # hosts, datasetId. Falla antes del upload si algo no cierra: nunca hay
-      # deploy parcial.
-      - name: Assemble and audit site
-        env:
-          PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
-          # El audit acepta exactamente el host de la API que el build horneó.
-          PAGES_API_URL: ${{ vars.NEARBYIG_API_URL }}
-        run: node scripts/assemble-site.mjs --strict site
+      # La fuente enlaza `./expo/` porque el sitio canónico sirve la app en ese
+      # path. Pages ya no publica la app, así que en esta copia el enlace tiene
+      # que salir del origen. El fallo explícito evita publicar un 404.
+      - name: Point the app link at the canonical origin
+        run: |
+          set -euo pipefail
+          sed -i 's|href="\./expo/"|href="https://nearbyig.tech/expo/"|g' pages-site/index.html
+          if grep -q 'href="\./expo/"' pages-site/index.html; then
+            echo "la copia de Pages todavía enlaza ./expo/"
+            exit 1
+          fi
+          grep -q 'href="https://nearbyig.tech/expo/"' pages-site/index.html
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v4
         with:
-          path: site
+          path: pages-site
 
   # Publicación con permisos mínimos: pages/id-token sólo acá.
   deploy:

@@ -16,7 +16,7 @@
 | 4 | Migraciones y seeds | `migrate` sale 0, `/health/ready` 200 | listo para ejecutar |
 | 5 | API arriba en loopback | `curl 127.0.0.1:3000/health/ready` | listo para ejecutar |
 | 6 | CORS con el origen de Pages | preflight con y sin `Origin` | verificado en local (`boot-config`) |
-| 7 | Landing apuntando al live | `https://luisplata.github.io/NearbyIG/expo/?api=…` | **pendiente** (depende de 1) |
+| 7 | Landing apuntando al live | `https://nearbyig.tech/expo/?api=…` | **pendiente** (depende de 1) |
 | 8 | Backup + restore | `backup-db.sh` + `restore-db.sh --target-db` | verificado en local |
 | 9 | Load test con humanos reales | `load-test.mjs --humans=2 --duration=20` | verificado en local (§14) |
 | 10 | Piloto de dos dispositivos | §10.2 + [`demo-script.md`](demo-script.md) | procedimiento listo |
@@ -157,7 +157,7 @@ curl -s https://api.example.com/discovery -H "Authorization: Bearer $TOKEN"
 Después, en el navegador:
 
 ```text
-https://luisplata.github.io/NearbyIG/expo/?api=https://api.example.com
+https://nearbyig.tech/expo/?api=https://api.example.com
 ```
 
 La app live resuelve la base en este orden: `?api=` → `localStorage` → base
@@ -303,7 +303,7 @@ cd backend && node scripts/load-test.mjs --humans=2 --duration=20
 El mock (`/expo/`) es el mismo artefacto de siempre y no depende
 de la API. Para volver atrás:
 
-1. **Rápido, sin tocar el deploy:** abrir `https://luisplata.github.io/NearbyIG/expo/`
+1. **Rápido, sin tocar el deploy:** abrir `https://nearbyig.tech/expo/`
    sin `?api=`. La app arranca en modo mock (cero red).
 2. **Cortar el link live:** quitar el `?api=` de la URL compartida / del link de
    la landing. La API puede quedar arriba sin afectar al mock.
