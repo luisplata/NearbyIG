@@ -3,7 +3,7 @@
 // Regenerate with: node scripts/sync-demo-assets.mjs
 
 window.NEARBYIG_DATASET = Object.freeze({
-  datasetId: "ds-4502cc1b",
+  datasetId: "ds-ef11dc23",
   schemaVersion: 2,
   copy: Object.freeze({
   "a11y.map": "Mapa de referencia con perfiles cercanos",

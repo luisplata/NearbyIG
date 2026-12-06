@@ -9,7 +9,7 @@ export const tokens = {
     "wide": 600
   },
   "color": {
-    "accent": "#FFD600",
+    "accent": "#FECA31",
     "accentWarm": "#E8B27A",
     "bg": "#09090B",
     "border": "#2A2A33",
