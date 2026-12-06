@@ -2,8 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { fmt } from '../generated/copy';
+import { fixtures } from '../generated/fixtures';
+import { toSelfView } from '../live/adapter';
 import { unreadMatchCount } from '../live/chat';
 import { liveText } from '../live/liveCopy';
+import { pickPhotoBase64 } from '../live/photoPicker';
 import { useLive } from '../live/LiveProvider';
 import { matchForPeer } from '../live/matches';
 import { mapCenterFor, regionForZone } from '../live/regions';
@@ -16,6 +19,7 @@ import { colors, fontSize, space, text } from '../theme/theme';
 import { BottomNav } from '../components/BottomNav';
 import { EmptyState } from '../components/EmptyState';
 import { IconButton } from '../components/IconButton';
+import { OwnProfileCard } from '../components/OwnProfileCard';
 import { ProfileList } from '../components/ProfileList';
 import { PullToRefresh } from '../components/PullToRefresh';
 import { RadarCaption, RadarMapView } from '../components/RadarMapView';
@@ -23,6 +27,7 @@ import { RadiusControl } from '../components/RadiusControl';
 import type { NavItem } from '../navigation/navItems';
 
 import { discoveryLayout } from './discoveryBody';
+import { ownCardFor } from './ownCard';
 import { discoveryText } from './discoveryCopy';
 
 /**
@@ -35,6 +40,8 @@ export function DiscoveryScreen() {
   const live = useLive();
   const [refreshing, setRefreshing] = useState(false);
   const [listAtTop, setListAtTop] = useState(true);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoFailed, setPhotoFailed] = useState(false);
   const profiles = useMemo(() => visibleProfiles(state), [state]);
   const liveMode = state.source === 'live' && live.enabled && live.state.session !== null;
   /**
@@ -109,6 +116,44 @@ export function DiscoveryScreen() {
     }
     dispatch({ type: 'SET_VIEW', view: item.view });
   };
+
+  /**
+   * Tu tarjeta. En live sale de `GET /me` (el server excluye el perfil propio de
+   * `/discovery`); en dataset, del `self` del catálogo. En fantasma no aparece,
+   * igual que antes de este cambio.
+   */
+  const own = useMemo(
+    () =>
+      ownCardFor({
+        live: liveMode,
+        ghost: liveMode ? live.state.visibility === 'ghost' : state.ghost,
+        liveSelf: liveMode ? toSelfView(live.state.self) : null,
+        fixtureSelf: fixtures.self,
+      }),
+    [liveMode, live.state.visibility, live.state.self, state.ghost],
+  );
+
+  const changePhoto = useCallback(async () => {
+    if (photoBusy) {
+      return;
+    }
+    setPhotoBusy(true);
+    setPhotoFailed(false);
+    try {
+      const data = await pickPhotoBase64();
+      if (data === null) {
+        return;
+      }
+      const result = await live.uploadPhoto(data);
+      if (!result.ok) {
+        setPhotoFailed(true);
+      }
+    } catch {
+      setPhotoFailed(true);
+    } finally {
+      setPhotoBusy(false);
+    }
+  }, [live, photoBusy]);
 
   const body = discoveryLayout(state.view, profiles.length, filtered);
 
@@ -209,6 +254,16 @@ export function DiscoveryScreen() {
               <ProfileList
                 state={state}
                 profiles={profiles}
+                own={
+                  own === null ? undefined : (
+                    <OwnProfileCard
+                      model={own}
+                      onChangePhoto={liveMode ? () => void changePhoto() : undefined}
+                      photoBusy={photoBusy}
+                      photoFailed={photoFailed}
+                    />
+                  )
+                }
                 onOpen={onOpen}
                 onBlock={onBlock}
                 onReport={onReport}

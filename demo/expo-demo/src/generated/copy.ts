@@ -167,6 +167,7 @@ export const copy = {
   "profile.revealHint": "Las fotos se ven borrosas hasta que ambos revelen.",
   "profile.seeks": "Busco",
   "profile.viewChat": "Abrir chat",
+  "profile.you": "(YO)",
   "safety.blocked": "Perfil bloqueado",
   "safety.blockedEmpty": "No bloqueaste a nadie.",
   "safety.blockedHint": "Desaparece de radar, mapa, lista y chats. Podés desbloquearlo desde Bloqueados.",
