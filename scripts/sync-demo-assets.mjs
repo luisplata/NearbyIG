@@ -5,7 +5,8 @@
  * 1. lee fixtures/copy/design-tokens/photos
  * 2. calcula el datasetId del contenido
  * 3. verifica los hashes de PROVENANCE (marca y fuentes)
- * 4. rasteriza icon.svg a 192/512/1024 PNG y el foreground adaptativo (resvg)
+ * 4. rasteriza icon.svg a 192/512/1024 PNG, el foreground adaptativo y
+ *    wordmark.svg a wordmark.png 900 px (resvg; el 1024 va opaco, colorType 2)
  * 5. copia marca, fuentes, golden y los PNG nativos a cada app existente
  * 6. escribe los generados (5 por app + dataset de la landing)
  *
@@ -170,6 +171,48 @@ function verifyProvenance(provenancePath, assetDir) {
   return entries.length;
 }
 
+async function loadRasterizers() {
+  try {
+    const [{ Resvg }, pngjs] = await Promise.all([
+      import('@resvg/resvg-js'),
+      import('pngjs'),
+    ]);
+    return { Resvg, PNG: pngjs.PNG ?? pngjs.default?.PNG };
+  } catch (error) {
+    return { error };
+  }
+}
+
+/** Compone RGBA sobre un color sólido y re-encoda a RGB (colorType 2, sin alpha). */
+function toOpaqueRgb(pngBuffer, background, PNG) {
+  const image = PNG.sync.read(pngBuffer);
+  const hex = /^#?([0-9a-f]{6})$/i.exec(background);
+  const fill = hex
+    ? [parseInt(hex[1].slice(0, 2), 16), parseInt(hex[1].slice(2, 4), 16), parseInt(hex[1].slice(4, 6), 16)]
+    : [0, 0, 0];
+
+  for (let index = 0; index < image.data.length; index += 4) {
+    const alpha = image.data[index + 3] / 255;
+    if (alpha >= 1) {
+      image.data[index + 3] = 255;
+      continue;
+    }
+    for (let channel = 0; channel < 3; channel += 1) {
+      image.data[index + channel] = Math.round(
+        image.data[index + channel] * alpha + fill[channel] * (1 - alpha),
+      );
+    }
+    image.data[index + 3] = 255;
+  }
+
+  return Buffer.from(PNG.sync.write(image, { colorType: 2, inputColorType: 6 }));
+}
+
+/**
+ * El tile del icono ya viene en el SVG, pero resvg siempre escribe RGBA.
+ * El App Store exige el icono de 1024 sin canal alpha, así que ese tamaño se
+ * aplana sobre el color del tile y se escribe como RGB.
+ */
 async function rasterizeBrand() {
   const svgPath = join(SHARED, 'assets/brand/icon.svg');
   const sizes = [
@@ -189,27 +232,65 @@ async function rasterizeBrand() {
     return sizes.map((size) => ({ ...size, buffer: readFileSync(size.file) }));
   }
 
-  let Resvg;
-  try {
-    ({ Resvg } = await import('@resvg/resvg-js'));
-  } catch (error) {
+  const { Resvg, PNG, error } = await loadRasterizers();
+  if (!Resvg || !PNG) {
     for (const size of sizes) {
       if (!existsSync(size.file)) {
         fatal(
-          `no se pudo cargar @resvg/resvg-js (${error.message}) y falta ${displayPath(size.file)}.\n` +
+          `no se pudieron cargar @resvg/resvg-js y pngjs (${error?.message}) y falta ${displayPath(size.file)}.\n` +
             '       Corré `npm install` (o el sync con --no-raster si los PNG ya existen).',
         );
       }
     }
-    warn(`no se pudo cargar @resvg/resvg-js (${error.message}); se usan los PNG existentes`);
+    warn(`no se pudieron cargar @resvg/resvg-js y pngjs (${error?.message}); se usan los PNG existentes`);
     return sizes.map((size) => ({ ...size, buffer: readFileSync(size.file) }));
   }
 
   const svg = readFileSync(svgPath);
+  const tile = /<rect[^>]*fill="(#[0-9a-fA-F]{6})"/.exec(svg.toString('utf8'))?.[1] ?? '#09090B';
+
   return sizes.map((size) => {
-    const png = new Resvg(svg, { fitTo: { mode: 'width', value: size.width } }).render().asPng();
-    return { ...size, buffer: Buffer.from(png) };
+    const png = new Resvg(svg, {
+      fitTo: { mode: 'width', value: size.width },
+      background: tile,
+    })
+      .render()
+      .asPng();
+    const buffer = Buffer.from(png);
+    // 192/512 conservan alpha (favicon y app web); 1024 es el icono nativo iOS.
+    return { ...size, buffer: size.width === 1024 ? toOpaqueRgb(buffer, tile, PNG) : buffer };
   });
+}
+
+/** Wordmark blanco sobre transparente, 900 px de ancho, derivado del SVG. */
+async function rasterizeWordmark() {
+  const svgPath = join(SHARED, 'assets/brand/wordmark.svg');
+  const file = join(SHARED, 'assets/brand/wordmark.png');
+  const width = 900;
+
+  if (noRaster) {
+    if (!existsSync(file)) {
+      fatal(`--no-raster requiere ${displayPath(file)}; corré el sync sin --no-raster una vez`);
+    }
+    notes.push('--no-raster: se reutiliza wordmark.png');
+    return { file, buffer: readFileSync(file) };
+  }
+
+  const { Resvg, error } = await loadRasterizers();
+  if (!Resvg) {
+    if (!existsSync(file)) {
+      fatal(
+        `no se pudo cargar @resvg/resvg-js (${error?.message}) y falta ${displayPath(file)}.\n` +
+          '       Corré `npm install` (o el sync con --no-raster si el PNG ya existe).',
+      );
+    }
+    warn(`no se pudo cargar @resvg/resvg-js (${error?.message}); se usa el wordmark existente`);
+    return { file, buffer: readFileSync(file) };
+  }
+
+  const svg = readFileSync(svgPath);
+  const png = new Resvg(svg, { fitTo: { mode: 'width', value: width } }).render().asPng();
+  return { file, buffer: Buffer.from(png) };
 }
 
 /**
@@ -290,6 +371,9 @@ async function main() {
 
   const adaptive = await rasterizeAdaptive();
   writePlanned(adaptive.file, adaptive.buffer);
+
+  const wordmark = await rasterizeWordmark();
+  writePlanned(wordmark.file, wordmark.buffer);
 
   const selectedTargets =
     targetArg === 'all' ? Object.keys(TARGETS) : [targetArg];

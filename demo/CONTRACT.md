@@ -119,8 +119,9 @@ que sigue marcando pestaña activa, chip DEMO y badges.
   - `clear` (tras revelación mutua): gradiente pleno, iniciales en peso 600, anillo de
     1 px del color de borde.
 - Prohibido `filter: blur` (RNW no garantiza paridad).
-- Marca: `icon.svg` del prototipo (verbatim) + PNG 192/512 derivados; fuentes Inter
-  400/600 + `OFL.txt`. Ver `shared/assets/*/PROVENANCE.md`.
+- Marca: `icon.svg` oficial del cliente (`#09090B` + `#FECA31`); PNG 192/512/1024,
+  adaptive-foreground y wordmark derivados por `sync`. Fuentes Inter 400/600 +
+  `OFL.txt`. Ver `shared/assets/*/PROVENANCE.md`.
 
 ## 5. Timers (exactos, del dataset)
 
