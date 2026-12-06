@@ -3,7 +3,7 @@
 // Regenerate with: node scripts/sync-demo-assets.mjs
 
 window.NEARBYIG_DATASET = Object.freeze({
-  datasetId: "ds-c28857c6",
+  datasetId: "ds-4502cc1b",
   schemaVersion: 2,
   copy: Object.freeze({
   "a11y.map": "Mapa de referencia con perfiles cercanos",
@@ -170,6 +170,7 @@ window.NEARBYIG_DATASET = Object.freeze({
   "profile.revealHint": "Las fotos se ven borrosas hasta que ambos revelen.",
   "profile.seeks": "Busco",
   "profile.viewChat": "Abrir chat",
+  "profile.you": "(YO)",
   "safety.blocked": "Perfil bloqueado",
   "safety.blockedEmpty": "No bloqueaste a nadie.",
   "safety.blockedHint": "Desaparece de radar, mapa, lista y chats. Podés desbloquearlo desde Bloqueados.",
