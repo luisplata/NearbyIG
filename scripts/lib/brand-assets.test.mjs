@@ -26,6 +26,9 @@ const BRAND = join(ROOT, 'demo', 'shared', 'assets', 'brand');
 
 const iconSvg = readFileSync(join(BRAND, 'icon.svg'), 'utf8');
 const wordmarkSvg = readFileSync(join(BRAND, 'wordmark.svg'), 'utf8');
+const tokens = JSON.parse(
+  readFileSync(join(ROOT, 'demo', 'shared', 'design-tokens.json'), 'utf8'),
+);
 
 /** Lee el IHDR de un PNG sin decodificar píxeles. */
 function ihdr(file) {
@@ -171,4 +174,12 @@ test('icon-1024.png es opaco: ni un píxel con alpha', () => {
   for (let index = 3; index < image.data.length; index += 4) {
     assert.equal(image.data[index], 255, `píxel ${(index - 3) / 4} con alpha en el icono de iOS`);
   }
+});
+
+test('el accent de la UI es el amarillo oficial', () => {
+  // Marca y UI no pueden separarse: si alguien vuelve a `#FFD600`, la app deja
+  // de tener el color del logo. La landing tiene su propia paleta inline y queda
+  // fuera de este test a propósito.
+  assert.equal(tokens.color.accent, '#FECA31');
+  assert.match(iconSvg, /#FECA31/, 'el icono usa el amarillo oficial');
 });
