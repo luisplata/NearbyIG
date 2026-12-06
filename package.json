@@ -11,6 +11,8 @@
     "validate": "node scripts/validate-fixtures.mjs",
     "sync": "node scripts/sync-demo-assets.mjs",
     "sync:check": "node scripts/sync-demo-assets.mjs --check",
+    "brand:derive": "node scripts/derive-brand.mjs",
+    "brand:check": "node scripts/derive-brand.mjs --check",
     "assemble": "node scripts/assemble-site.mjs",
     "test:scripts": "node --test \"scripts/lib/*.test.mjs\"",
     "check": "node scripts/validate-fixtures.mjs && node scripts/sync-demo-assets.mjs && git diff --exit-code",
@@ -33,6 +35,7 @@
     "@redocly/cli": "2.78.0",
     "@resvg/resvg-js": "2.6.2",
     "openapi-typescript": "7.13.0",
+    "pngjs": "7.0.0",
     "typescript": "5.9.3",
     "yaml": "2.9.1"
   }
