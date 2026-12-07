@@ -155,6 +155,21 @@ export function DiscoveryScreen() {
     }
   }, [live, photoBusy]);
 
+  /**
+   * Tu tarjeta. No es un resultado del radar: sobrevive a los dos vacíos y a la
+   * lista llena. Antes vivía sólo en la lista, así que al vencer la presencia de
+   * todos se iba con ellos.
+   */
+  const ownCard =
+    own === null ? null : (
+      <OwnProfileCard
+        model={own}
+        onChangePhoto={liveMode ? () => void changePhoto() : undefined}
+        photoBusy={photoBusy}
+        photoFailed={photoFailed}
+      />
+    );
+
   const body = discoveryLayout(state.view, profiles.length, filtered);
 
   /**
@@ -240,37 +255,41 @@ export function DiscoveryScreen() {
               />
               <RadarCaption />
             </>
-          ) : body === 'emptyList' ? (
-            <EmptyState
-              message={fmt('empty.filters')}
-              actionLabel={fmt('empty.filtersCta')}
-              onAction={() => dispatch({ type: 'CLEAR_FILTERS' })}
-            />
-          ) : body === 'emptyDensity' ? (
-            <EmptyState message={discoveryText('emptyDensity')} />
           ) : (
             <>
               <Text style={[text.small, styles.listHeading]}>{fmt('discovery.listHeading')}</Text>
-              <ProfileList
-                state={state}
-                profiles={profiles}
-                own={
-                  own === null ? undefined : (
-                    <OwnProfileCard
-                      model={own}
-                      onChangePhoto={liveMode ? () => void changePhoto() : undefined}
-                      photoBusy={photoBusy}
-                      photoFailed={photoFailed}
+              {/*
+                Tu tarjeta no es un resultado del radar: se dibuja en la lista
+                llena y también en los dos vacíos. Antes vivía sólo dentro de
+                `ProfileList`, así que cuando vencía la presencia de todos se iba
+                con ellos.
+              */}
+              {body === 'list' ? (
+                <ProfileList
+                  state={state}
+                  profiles={profiles}
+                  own={ownCard}
+                  onOpen={onOpen}
+                  onBlock={onBlock}
+                  onReport={onReport}
+                  chatFor={chatFor}
+                  onOpenChat={onOpenChat}
+                  onScrollTopChange={setListAtTop}
+                />
+              ) : (
+                <>
+                  {ownCard}
+                  {body === 'emptyList' ? (
+                    <EmptyState
+                      message={fmt('empty.filters')}
+                      actionLabel={fmt('empty.filtersCta')}
+                      onAction={() => dispatch({ type: 'CLEAR_FILTERS' })}
                     />
-                  )
-                }
-                onOpen={onOpen}
-                onBlock={onBlock}
-                onReport={onReport}
-                chatFor={chatFor}
-                onOpenChat={onOpenChat}
-                onScrollTopChange={setListAtTop}
-              />
+                  ) : (
+                    <EmptyState message={discoveryText('emptyDensity')} />
+                  )}
+                </>
+              )}
             </>
           )}
         </PullToRefresh>
