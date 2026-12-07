@@ -39,11 +39,7 @@ export function ProfileList({
    * la lista en el tope: a mitad de scroll, tirar hacia abajo es scrollear.
    */
   onScrollTopChange?: (atTop: boolean) => void;
-  /**
-   * Tarjeta propia, siempre primera. El perfil propio no viene de `/discovery`
-   * (el server lo excluye), así que la arma la pantalla y la lista sólo la
-   * coloca: no cuenta en el total ni se filtra.
-   */
+  /** Tu tarjeta: primera fila del scroll. No cuenta en el total ni se filtra. */
   own?: ReactNode;
 }) {
   return (
