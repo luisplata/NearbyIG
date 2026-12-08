@@ -408,6 +408,18 @@ function isConnected(status: LiveState['status']): boolean {
   return status === 'live' || status === 'polling';
 }
 
+/**
+ * Cuenta real: el backend le asigna `demoSlot: null` y `sourceType: 'human'`.
+ *
+ * Importa porque una cuenta **no tiene zona demo**: registrarla con
+ * `demoZoneKey` la rechaza el server (`LOCATION_REQUIRED`) y dos fallos
+ * seguidos degradan la sesión. Un invitado (o un perfil con slot) sí puede caer
+ * a la zona demo como siempre.
+ */
+function isAccountSession(session: LiveState['session']): boolean {
+  return session !== null && session.demoSlot === null && session.sourceType === 'human';
+}
+
 /** `GeoResult` sin `ok` → causa del sheet. Nunca se llama con `ok`. */
 function failureCause(status: Exclude<GeoResult['status'], 'ok'>): ZonePromptCause {
   return status;
@@ -667,7 +679,7 @@ export function createLiveController(ports: LiveControllerPorts): LiveController
       // Una cuenta real no tiene zona demo: si el punto no cae en el catálogo,
       // el gate muestra 'outside-zone' y no se manda demoZoneKey (el server lo
       // rechazaría con LOCATION_REQUIRED).
-      if (state.session !== null && state.session.demoSlot === null && state.session.sourceType === 'human') {
+      if (isAccountSession(state.session)) {
         presence = null;
         set({ notice: 'outside-zone', zonePrompt: 'outside-zone', point: null, location: null });
         log('[geo] account outside zone: no demo fallback');
@@ -722,10 +734,24 @@ export function createLiveController(ports: LiveControllerPorts): LiveController
    * revoca, cuando el navegador deja de entregar la ubicación o cuando la
    * persona se fue de la zona del catálogo. `cause` es lo que explica el sheet;
    * nunca se manda `visibility`, así que el ghost se mantiene.
+   *
+   * **Una cuenta real no cae a la zona demo.** No tiene slot demo: registrarla
+   * con `demoZoneKey` la rechaza el server (`LOCATION_REQUIRED`) y dos fallos
+   * seguidos disparan `degrade()` (logout). Por eso la cuenta se queda sin
+   * presencia, con el gate de ubicación apuntando a la causa real y la sesión
+   * viva. El invitado conserva el fallback de siempre.
    */
   const fallBackToDemo = async (cause: ZonePromptCause): Promise<void> => {
     stopTracking();
     sentPoint = null;
+    if (isAccountSession(state.session)) {
+      // Sin presencia que latir: el próximo `beat()`/`refreshPresence()` sale
+      // por el guard de `presence === null` en vez de mandar la zona demo.
+      presence = null;
+      set({ location: null, point: null, zonePrompt: cause });
+      log(`[geo] account lost location: ${cause} (no demo fallback)`);
+      return;
+    }
     const zoneKey = zone ?? state.zoneKey;
     if (api === null || state.session === null || zoneKey === null) {
       set({ location: 'demo', point: null, zonePrompt: cause });
@@ -2156,21 +2182,20 @@ export function createLiveController(ports: LiveControllerPorts): LiveController
       }
       const zoneKey = zoneForPoint(geo.point);
       const current = state.session;
-      const isAccountSession =
-        current !== null && current.demoSlot === null && current.sourceType === 'human';
+      const account = isAccountSession(current);
       log(
-        `[geo] request=ok accuracy=${geo.accuracyM === null ? 'desconocida' : `${geo.accuracyM}m`} zone=${zoneKey ?? 'none'} account=${isAccountSession}`,
+        `[geo] request=ok accuracy=${geo.accuracyM === null ? 'desconocida' : `${geo.accuracyM}m`} zone=${zoneKey ?? 'none'} account=${account}`,
       );
       // Una cuenta real no se filtra acá: el server es la autoridad, puede
       // mudarla de región y, si el punto no cae en ninguna zona, guarda la
       // presencia con el punto y `fallbackRequired`. Un invitado sí necesita la
       // zona antes de abrir sesión: sin región no hay sesión que abrir.
-      if (zoneKey === null && !isAccountSession) {
+      if (zoneKey === null && !account) {
         set({ zonePrompt: 'outside-zone', point: null });
         return;
       }
       const regionKey = zoneKey === null ? null : regionForZone(zoneKey);
-      if (regionKey === null && !isAccountSession) {
+      if (regionKey === null && !account) {
         set({ zonePrompt: 'outside-zone' });
         return;
       }
@@ -2180,7 +2205,7 @@ export function createLiveController(ports: LiveControllerPorts): LiveController
         await openSessionWith(zoneKey, geo.point);
         return;
       }
-      if (!isAccountSession && zoneKey !== null && current.regionKey !== regionKey) {
+      if (!account && zoneKey !== null && current.regionKey !== regionKey) {
         // La zona del punto es de otra región: una sesión demo no sirve.
         await closeSession(true);
         if (api !== null) {

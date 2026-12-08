@@ -65,3 +65,15 @@ export function discoveryLayout(
   }
   return filtered ? 'emptyList' : 'emptyDensity';
 }
+
+/**
+ * ¿El vacío lleva el bloque de "actividad típica" debajo?
+ *
+ * Sólo `emptyDensity` y `emptyOffline`: son los vacíos que el usuario no puede
+ * arreglar, así que un dato de contexto de la zona le dice algo. En `emptyList`
+ * el CTA es limpiar filtros y la actividad sería ruido; `radarMap` no tiene
+ * vacío que acompañar.
+ */
+export function showsTypicalActivity(layout: DiscoveryLayout): boolean {
+  return layout === 'emptyDensity' || layout === 'emptyOffline';
+}
