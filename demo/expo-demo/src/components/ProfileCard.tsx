@@ -2,7 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { fmt } from '../generated/copy';
 import { chatText } from '../live/chatCopy';
-import { safetyCopy } from '../live/safetyCopy';
+import { safetyText } from '../live/safetyCopy';
 import { formatDistance } from '../state/format';
 import type { AvatarRenderState } from '../state/types';
 import { colors, fontFamily, fontSize, radii, space } from '../theme/theme';
@@ -119,7 +119,7 @@ export function ProfileCard({
               icon="info"
               size={18}
               color={colors.muted}
-              label={safetyCopy.report}
+              label={safetyText('report')}
               onPress={onReport}
             />
           )}
@@ -128,7 +128,7 @@ export function ProfileCard({
               icon="block"
               size={18}
               color={colors.danger}
-              label={safetyCopy.block}
+              label={safetyText('block')}
               onPress={onBlock}
             />
           )}

@@ -4,7 +4,7 @@ import { fmt } from '../generated/copy';
 import {
   badgeCount,
   isSelectedTab,
-  NAV_ITEMS,
+  navItems,
   pingsBadge,
   type NavBadges,
   type NavItem,
@@ -40,7 +40,7 @@ export function BottomNav({
 }) {
   return (
     <View style={styles.bar} accessibilityRole="tablist">
-      {NAV_ITEMS.map((item) => (
+      {navItems().map((item) => (
         <NavItemView
           key={item.id}
           item={item}

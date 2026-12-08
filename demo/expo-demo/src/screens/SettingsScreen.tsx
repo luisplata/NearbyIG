@@ -6,9 +6,9 @@ import { fixtures } from '../generated/fixtures';
 import { toSelfView } from '../live/adapter';
 import { useLive } from '../live/LiveProvider';
 import { liveText } from '../live/liveCopy';
-import { prefsCopy } from '../live/prefsCopy';
+import { prefsText } from '../live/prefsCopy';
 import { pickPhotoBase64 } from '../live/photoPicker';
-import { safetyCopy, safetyText } from '../live/safetyCopy';
+import { safetyText } from '../live/safetyCopy';
 import { useGhost } from '../live/useGhost';
 import { useDemo } from '../state/DemoProvider';
 import { usePreferences } from '../state/PreferencesProvider';
@@ -179,7 +179,7 @@ export function SettingsScreen() {
           </Text>
           <View style={styles.selfChip}>
             <Chip label={fmt(`intention.${intention}`)} icon="offer" />
-            {selfView === null ? null : <Chip label={prefsCopy.selfLive} />}
+            {selfView === null ? null : <Chip label={prefsText('selfLive')} />}
           </View>
         </View>
       </View>
@@ -210,7 +210,7 @@ export function SettingsScreen() {
 
       {state.source === 'live' && live.state.selfSource !== 'me' ? (
         <Text style={[text.small, styles.fallbackNote]}>
-          {live.state.selfSource === 'catalog' ? prefsCopy.selfFallback : prefsCopy.selfGuest}
+          {live.state.selfSource === 'catalog' ? prefsText('selfFallback') : prefsText('selfGuest')}
         </Text>
       ) : null}
 
@@ -270,9 +270,9 @@ export function SettingsScreen() {
 
       {/* Sonidos: apagado, el motor no crea `AudioContext` ni toca el player. */}
       <ToggleRow
-        label={prefsCopy.soundsLabel}
+        label={prefsText('soundsLabel')}
         value={prefs.soundEnabled}
-        subtitle={prefsCopy.soundsHint}
+        subtitle={prefsText('soundsHint')}
         onChange={prefs.setSoundEnabled}
       />
 
@@ -293,15 +293,15 @@ export function SettingsScreen() {
       />
 
       <View style={styles.reset}>
-        <Button label={prefsCopy.reset} variant="outline" fullWidth onPress={prefs.reset} />
-        <Text style={[text.small, styles.resetHint]}>{prefsCopy.resetHint}</Text>
+        <Button label={prefsText('reset')} variant="outline" fullWidth onPress={prefs.reset} />
+        <Text style={[text.small, styles.resetHint]}>{prefsText('resetHint')}</Text>
       </View>
 
       {liveMode ? (
         <View style={styles.reset}>
           {confirmReset ? (
             <>
-              <Text style={[text.small, styles.resetHint]}>{safetyCopy.resetSelfConfirm}</Text>
+              <Text style={[text.small, styles.resetHint]}>{safetyText('resetSelfConfirm')}</Text>
               <View style={styles.confirmRow}>
                 <View style={styles.action}>
                   <Button
@@ -328,13 +328,13 @@ export function SettingsScreen() {
             </>
           ) : (
             <Button
-              label={safetyCopy.resetSelf}
+              label={safetyText('resetSelf')}
               variant="outline"
               fullWidth
               onPress={() => setConfirmReset(true)}
             />
           )}
-          <Text style={[text.small, styles.resetHint]}>{safetyCopy.resetSelfHint}</Text>
+          <Text style={[text.small, styles.resetHint]}>{safetyText('resetSelfHint')}</Text>
           {resetError === null ? null : (
             <Text style={[text.small, styles.error]}>
               {safetyText('resetSelfError', { code: resetError })}

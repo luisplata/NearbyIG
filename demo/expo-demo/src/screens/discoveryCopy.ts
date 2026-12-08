@@ -12,13 +12,20 @@
  * él. Compartir un solo texto obligaba a mostrar "Limpiar filtros" con cero
  * filtros activos, que es la mentira que este cambio quita.
  */
-export const discoveryCopy = {
-  emptyDensity:
-    'Todavía no hay nadie cerca. La demo muestra densidad con dos personas conectadas.',
-} as const;
+import { copyText, defineCopy } from '../i18n/copy';
 
-export type DiscoveryCopyKey = keyof typeof discoveryCopy;
+export const discoveryCopy = defineCopy({
+  es: {
+    emptyDensity:
+      'Todavía no hay nadie cerca. La demo muestra densidad con dos personas conectadas.',
+  },
+  en: {
+    emptyDensity:
+      'Nobody is nearby yet. The demo shows density with two people connected.',
+  },
+});
 
-export function discoveryText(key: DiscoveryCopyKey): string {
-  return discoveryCopy[key];
-}
+export type DiscoveryCopyKey = keyof typeof discoveryCopy.es;
+
+/** Texto del vacío de descubrimiento: locale activo → ES → `[key]`. */
+export const discoveryText = copyText(discoveryCopy);

@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
 import { fmt } from '../src/generated/copy';
-import { chatCopy } from '../src/live/chatCopy';
+import { chatText } from '../src/live/chatCopy';
 import {
   DEFAULT_VIEW,
-  NAV_ITEMS,
+  navItems,
   badgeCount,
   isSelectedTab,
   pingsBadge,
   type NavItem,
 } from '../src/navigation/navItems';
+
+const NAV_ITEMS = navItems();
 
 function item(id: NavItem['id']): NavItem {
   const found = NAV_ITEMS.find((entry) => entry.id === id);
@@ -33,7 +35,7 @@ describe('navegación de cuatro tabs', () => {
     expect(NAV_ITEMS.map((entry) => entry.label)).toEqual([
       fmt('nav.list'),
       fmt('nav.radar'),
-      chatCopy.navChat,
+      chatText('navChat'),
       fmt('nav.profile'),
     ]);
     expect(NAV_ITEMS.map((entry) => entry.icon)).toEqual(['list', 'radar', 'chat', 'person']);

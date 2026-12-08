@@ -21,8 +21,8 @@ const state = (patch: Partial<LiveState>): LiveState => ({ ...emptyLiveState(), 
 describe('estado de la barra', () => {
   it('sin sesión el estado es el dataset local, no un modo "mock"', () => {
     expect(liveStatusText('dataset', emptyLiveState())).toBe('dataset local');
-    expect(liveCopy).not.toHaveProperty('mock');
-    expect(liveCopy).not.toHaveProperty('live');
+    expect(liveCopy.es).not.toHaveProperty('mock');
+    expect(liveCopy.es).not.toHaveProperty('live');
   });
 
   it('conectando gana sobre el origen: el usuario ve que algo está pasando', () => {

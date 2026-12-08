@@ -7,21 +7,33 @@
  * es el estado de falla del basemap real y el marcador propio del radar, que no
  * existen en ese artefacto.
  */
-export const mapCopy = {
-  retry: 'Reintentar mapa',
-  failed: 'mapa: {reason}',
-  failWebgl: 'sin WebGL',
-  failTimeout: 'timeout',
-  failStyle: 'estilo',
-  failContext: 'contexto WebGL',
-  /** Marcador propio del radar: el centro siempre sos vos. */
-  selfYou: 'vos',
-  selfA11y: 'Tu ubicación, en el centro del radar',
-} as const;
+import { copyText, defineCopy } from '../i18n/copy';
 
-export type MapCopyKey = keyof typeof mapCopy;
+export const mapCopy = defineCopy({
+  es: {
+    retry: 'Reintentar mapa',
+    failed: 'mapa: {reason}',
+    failWebgl: 'sin WebGL',
+    failTimeout: 'timeout',
+    failStyle: 'estilo',
+    failContext: 'contexto WebGL',
+    /** Marcador propio del radar: el centro siempre sos vos. */
+    selfYou: 'vos',
+    selfA11y: 'Tu ubicación, en el centro del radar',
+  },
+  en: {
+    retry: 'Retry map',
+    failed: 'map: {reason}',
+    failWebgl: 'no WebGL',
+    failTimeout: 'timed out',
+    failStyle: 'style',
+    failContext: 'WebGL context',
+    selfYou: 'you',
+    selfA11y: 'Your location, at the center of the radar',
+  },
+});
 
-export function mapText(key: MapCopyKey, params: Record<string, string> = {}): string {
-  const template = mapCopy[key] as string;
-  return template.replace(/\{(\w+)\}/g, (_match, name: string) => params[name] ?? `{${name}}`);
-}
+export type MapCopyKey = keyof typeof mapCopy.es;
+
+/** Texto del basemap: locale activo → ES → `[key]`. */
+export const mapText = copyText(mapCopy);

@@ -23,7 +23,7 @@ import { I18nProvider, useI18nReady } from './i18n/I18nProvider';
 import { useLocale } from './i18n/useLocale';
 import { chatText } from './live/chatCopy';
 import { LiveProvider, useLive } from './live/LiveProvider';
-import { prefsCopy } from './live/prefsCopy';
+import { prefsText } from './live/prefsCopy';
 import { safetyText } from './live/safetyCopy';
 import { useGhost } from './live/useGhost';
 import {
@@ -375,11 +375,11 @@ function DemoShell() {
             <Pressable
               accessibilityRole="button"
               accessibilityLiveRegion="polite"
-              accessibilityLabel={prefsCopy.soundsBlocked}
+              accessibilityLabel={prefsText('soundsBlocked')}
               onPress={() => void getSoundEngine().unlock()}
               style={styles.soundHintRow}
             >
-              <Text style={[text.small, styles.soundHint]}>{prefsCopy.soundsBlocked}</Text>
+              <Text style={[text.small, styles.soundHint]}>{prefsText('soundsBlocked')}</Text>
             </Pressable>
           ) : null}
 

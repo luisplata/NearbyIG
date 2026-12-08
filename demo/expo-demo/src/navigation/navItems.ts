@@ -1,6 +1,6 @@
 import type { IconName } from '../components/Icon';
 import { fmt } from '../generated/copy';
-import { chatCopy } from '../live/chatCopy';
+import { chatText } from '../live/chatCopy';
 import type { DemoOverlay, DemoView } from '../state/types';
 
 /**
@@ -16,9 +16,10 @@ import type { DemoOverlay, DemoView } from '../state/types';
  * (27 acciones congeladas y golden de paridad): cambiar la etiqueta visible no
  * tiene por qué mover el estado.
  *
- * Los labels son strings ya resueltos y no claves de copy porque `nav.pings` del
- * catálogo compartido dice "Pings": el catálogo alimenta el artefacto mock
- * congelado y no se toca por un cambio de la app Expo.
+ * Los labels se resuelven en cada llamada: dependen del locale activo y no pueden
+ * quedar congelados al importar el módulo. `nav.pings` del catálogo compartido
+ * dice "Pings" y no se toca: el catálogo alimenta el artefacto mock congelado y
+ * no cambia por un ajuste de la app Expo.
  */
 export type NavItem =
   | {
@@ -38,18 +39,27 @@ export type NavItem =
 
 export type NavOverlay = Extract<DemoOverlay, 'pings' | 'settings'>;
 
-export const NAV_ITEMS: readonly NavItem[] = [
-  { id: 'list', kind: 'view', view: 'list', icon: 'list', label: fmt('nav.list') },
-  { id: 'radar', kind: 'view', view: 'radar', icon: 'radar', label: fmt('nav.radar') },
-  { id: 'chat', kind: 'overlay', overlay: 'pings', icon: 'chat', label: chatCopy.navChat },
-  {
-    id: 'profile',
-    kind: 'overlay',
-    overlay: 'settings',
-    icon: 'person',
-    label: fmt('nav.profile'),
-  },
-];
+/**
+ * Ítems de la barra inferior con los labels del locale activo.
+ *
+ * Es una función y no una constante porque `fmt`/`chatText` leen el idioma al
+ * momento: una constante resolvería el texto una sola vez, en el import, y el
+ * cambio de idioma no se vería hasta recargar.
+ */
+export function navItems(): readonly NavItem[] {
+  return [
+    { id: 'list', kind: 'view', view: 'list', icon: 'list', label: fmt('nav.list') },
+    { id: 'radar', kind: 'view', view: 'radar', icon: 'radar', label: fmt('nav.radar') },
+    { id: 'chat', kind: 'overlay', overlay: 'pings', icon: 'chat', label: chatText('navChat') },
+    {
+      id: 'profile',
+      kind: 'overlay',
+      overlay: 'settings',
+      icon: 'person',
+      label: fmt('nav.profile'),
+    },
+  ];
+}
 
 /** Lista es la vista inicial en carga, RESET y refresh. */
 export const DEFAULT_VIEW: DemoView = 'list';

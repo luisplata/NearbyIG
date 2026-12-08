@@ -6,7 +6,7 @@ import { useLive } from '../live/LiveProvider';
 import type { NotificationRow } from '../live/notifications';
 import { formatPingTime, pendingPings } from '../live/pings';
 import { pingText } from '../live/pingsCopy';
-import { safetyCopy, safetyText } from '../live/safetyCopy';
+import { safetyText } from '../live/safetyCopy';
 import type { LiveNotificationKind } from '../live/types';
 import { useDemo } from '../state/DemoProvider';
 import { unreadCount } from '../state/selectors';
@@ -149,7 +149,7 @@ function LiveNotifications() {
           {safetyText('notifUnread', { count: `${unread}` })}
         </Text>
         <Button
-          label={safetyCopy.notifLive}
+          label={safetyText('notifLive')}
           variant="ghost"
           disabled={busy || unread === 0}
           onPress={() => void markAll()}
@@ -185,7 +185,7 @@ function LiveNotifications() {
           ))}
         </View>
       ) : rows.length === 0 ? (
-        <EmptyState message={safetyCopy.notifEmpty} icon="bellOutline" />
+        <EmptyState message={safetyText('notifEmpty')} icon="bellOutline" />
       ) : (
         <ScrollView contentContainerStyle={styles.list}>
           {rows.map((row) => (
@@ -216,7 +216,7 @@ function LiveNotifications() {
               </PressableRow>
               {row.readAt === null ? (
                 <Button
-                  label={safetyCopy.notifRead}
+                  label={safetyText('notifRead')}
                   variant="ghost"
                   onPress={() => void live.markNotificationsRead([row.id])}
                 />
@@ -226,7 +226,7 @@ function LiveNotifications() {
         </ScrollView>
       )}
 
-      <Text style={[text.small, { color: colors.muted }]}>{safetyCopy.notifLiveHint}</Text>
+      <Text style={[text.small, { color: colors.muted }]}>{safetyText('notifLiveHint')}</Text>
     </View>
   );
 }
