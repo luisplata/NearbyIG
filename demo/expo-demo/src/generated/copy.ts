@@ -340,7 +340,7 @@ export const copyEn = {
   "landing.title": "NearBy, interactive demo",
   "map.label.biblioteca": "Library",
   "map.label.mercado": "Market",
-  "map.label.plaza": "Plaza",
+  "map.label.plaza": "Town square",
   "match.keepBrowsing": "Keep browsing",
   "match.openChat": "Go to chat",
   "match.subtitle": "{name} wants to connect too.",
