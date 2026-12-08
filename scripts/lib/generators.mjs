@@ -47,25 +47,56 @@ export function tsFixturesFile(fixtures) {
   );
 }
 
-export function tsCopyFile(copy) {
-  return (
-    banner('copy.json') +
-    'export const copy = ' +
-    tsJson(copy) +
-    ' as const;\n\n' +
-    'export type CopyKey = keyof typeof copy;\n\n' +
-    'export function fmt(key: CopyKey | string, params: Record<string, string> = {}): string {\n' +
-    '  const raw = (copy as unknown as Record<string, string>)[key];\n' +
-    '  if (raw === undefined) {\n' +
-    '    return `[${key}]`;\n' +
-    '  }\n' +
-    '  let out = raw;\n' +
-    '  for (const [name, value] of Object.entries(params)) {\n' +
-    '    out = out.split(`{${name}}`).join(value);\n' +
-    '  }\n' +
-    '  return out;\n' +
-    '}\n'
-  );
+/**
+ * Catálogo ES y su espejo EN. `copyEn` es opcional en el generador (S1 puede
+ * correr sin el JSON); cuando existe, el `satisfies` rompe `tsc` si falta una
+ * clave. Los sufijos `.one/.other` son opcionales para no exigir un plural por
+ * cada clave: la cobertura de las superficies plurales la vigila un test.
+ */
+export function tsCopyFile(copy, copyEn = null) {
+  const enDeclaration = copyEn
+    ? 'export const copyEn = ' +
+      tsJson(copyEn) +
+      ' as const satisfies Record<CopyKey, string> & Partial<Record<`${CopyKey}.one` | `${CopyKey}.other`, string>>;'
+    : 'export const copyEn = {} as Record<string, string>;';
+
+  const lines = [
+    "import { getLocale } from '../i18n/locale';",
+    "import { interpolate, type Params } from '../i18n/copy';",
+    '',
+    'export const copy = ' + tsJson(copy) + ' as const;',
+    '',
+    'export const copyEs = copy;',
+    '',
+    'export type CopyKey = keyof typeof copy;',
+    '',
+    enDeclaration,
+    '',
+    "function catalog(locale: 'es' | 'en'): Record<string, string> {",
+    "  return locale === 'en' ? (copyEn as unknown as Record<string, string>) : (copy as unknown as Record<string, string>);",
+    '}',
+    '',
+    'export function fmt(key: CopyKey | string, params: Params = {}): string {',
+    '  const table = catalog(getLocale());',
+    '  const raw = table[key] ?? (copy as unknown as Record<string, string>)[key];',
+    '  if (raw === undefined) {',
+    '    return `[${key}]`;',
+    '  }',
+    '  return interpolate(raw, params);',
+    '}',
+    '',
+    'export function fmtPlural(key: CopyKey | string, count: number, params: Params = {}): string {',
+    '  const table = catalog(getLocale());',
+    "  const suffix = count === 1 ? 'one' : 'other';",
+    '  const raw = table[`${key}.${suffix}`] ?? table[key] ?? (copy as unknown as Record<string, string>)[key];',
+    '  if (raw === undefined) {',
+    '    return `[${key}]`;',
+    '  }',
+    '  return interpolate(raw, { count, ...params });',
+    '}',
+    '',
+  ];
+  return banner('copy.json') + lines.join('\n');
 }
 
 export function tsPhotoMapFile(photos) {
@@ -156,12 +187,20 @@ export function landingDatasetJs(datasetId, schemaVersion, copy) {
 /**
  * Todos los generados, por target. El sync escribe sólo los targets que existen.
  */
-export function buildGeneratedFiles({ fixtures, copy, tokens, photos, datasetId, demoVersion }) {
+export function buildGeneratedFiles({
+  fixtures,
+  copy,
+  copyEn = null,
+  tokens,
+  photos,
+  datasetId,
+  demoVersion,
+}) {
   return {
     expo: {
       'src/generated/tokens.ts': tsTokensFile(tokens),
       'src/generated/fixtures.ts': tsFixturesFile(fixtures),
-      'src/generated/copy.ts': tsCopyFile(copy),
+      'src/generated/copy.ts': tsCopyFile(copy, copyEn),
       'src/generated/photoMap.ts': tsPhotoMapFile(photos),
       'src/generated/dataset.ts': tsDatasetFile(datasetId, fixtures.schemaVersion, demoVersion),
     },

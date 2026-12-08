@@ -58,8 +58,13 @@ const FILES = walk(SRC).map((absolute) => ({
 const GEOLOCATION_MODULES = ['live/geolocation.ts', 'live/requestPoint.native.ts'];
 /** Único adapter nativo: si otro módulo importa `expo-location`, se rompió el seam. */
 const NATIVE_ADAPTER = 'live/requestPoint.native.ts';
-/** Módulos autorizados a tocar storage: base de API y sesión; nunca el punto. */
-const STORAGE_MODULES = ['live/config.ts', 'live/sessionStore.ts'];
+/** Módulos autorizados a tocar storage: API, sesión y preferencia de idioma; nunca el punto. */
+const STORAGE_MODULES = [
+  'live/config.ts',
+  'live/sessionStore.ts',
+  'i18n/languageStore.ts',
+  'i18n/languageStore.native.ts',
+];
 /** Módulos donde se configuran URLs absolutas de verdad (mapa y override). */
 const URL_MODULES = [
   'map/basemap.ts',

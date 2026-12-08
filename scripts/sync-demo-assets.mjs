@@ -25,6 +25,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { datasetIdOf } from './lib/canonical.mjs';
+import { assertCopyEnParity } from './lib/copy-en.mjs';
 import { buildGeneratedFiles } from './lib/generators.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -347,6 +348,20 @@ async function main() {
 
   const fixtures = readJson('demo/shared/fixtures.json');
   const copy = readJson('demo/shared/copy.json');
+  /**
+   * Catálogo EN: hermano de `copy.json`, **fuera** de `datasetBasis`. Si existe,
+   * el sync valida la paridad y lo emite en `src/generated/copy.ts`. No entra en
+   * el hash: `datasetId` y golden quedan congelados.
+   */
+  const copyEnPath = join(SHARED, 'copy.en.json');
+  const copyEn = existsSync(copyEnPath) ? readJson('demo/shared/copy.en.json') : null;
+  if (copyEn !== null) {
+    try {
+      assertCopyEnParity(copy, copyEn);
+    } catch (error) {
+      fatal(error.message);
+    }
+  }
   const tokens = readJson('demo/shared/design-tokens.json');
   const photos = readJson('demo/shared/photos.json');
   const demoVersion = readJson('package.json').version;
@@ -383,7 +398,15 @@ async function main() {
     }
   }
 
-  const generated = buildGeneratedFiles({ fixtures, copy, tokens, photos, datasetId, demoVersion });
+  const generated = buildGeneratedFiles({
+    fixtures,
+    copy,
+    copyEn,
+    tokens,
+    photos,
+    datasetId,
+    demoVersion,
+  });
 
   for (const target of selectedTargets) {
     const { root, label } = TARGETS[target];
