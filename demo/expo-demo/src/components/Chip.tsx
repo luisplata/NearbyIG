@@ -27,6 +27,11 @@ export type ChipProps = {
  * El foco se dibuja en el `Pressable` (la caja de 44 px), no en la píldora
  * interna: así el anillo sigue la forma del control que recibe el foco y no
  * aparece como dos bordes distintos.
+ *
+ * **Estado accesible por rol.** Un `radio` se anuncia con `checked`, no con
+ * `selected` (que es de `tab`/`option`): con `selected` el lector de pantalla
+ * daba las tres opciones de idioma como sin elegir, aunque la píldora estuviera
+ * marcada.
  */
 export function Chip({
   label,
@@ -69,7 +74,7 @@ export function Chip({
     <Pressable
       accessibilityRole={role}
       accessibilityLabel={label}
-      accessibilityState={{ selected }}
+      accessibilityState={role === 'radio' ? { checked: selected } : { selected }}
       onPress={onPress}
       onFocus={focus.onFocus}
       onBlur={focus.onBlur}
