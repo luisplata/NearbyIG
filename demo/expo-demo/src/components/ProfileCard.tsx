@@ -99,7 +99,7 @@ export function ProfileCard({
             color={colors.accent}
             label={
               chat !== null && chat !== undefined && chat.unread > 0
-                ? chatText('unreadA11y', { count: String(chat.unread) })
+                ? chatText.plural('unreadA11y', chat.unread)
                 : chatText('openChat')
             }
             onPress={onOpenChat}

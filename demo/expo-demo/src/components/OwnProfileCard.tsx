@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { fmt } from '../generated/copy';
+import { prefsText } from '../live/prefsCopy';
 import type { OwnCardModel } from '../screens/ownCard';
 import { colors, fontFamily, fontSize, radii, space } from '../theme/theme';
 
@@ -67,12 +68,12 @@ export function OwnProfileCard({
       {onChangePhoto === undefined ? null : (
         <View style={styles.action}>
           <Button
-            label={photoBusy ? 'Subiendo…' : 'Cambiar foto'}
+            label={photoBusy ? prefsText('photoUploading') : prefsText('changePhoto')}
             variant="outline"
             disabled={photoBusy}
             onPress={onChangePhoto}
           />
-          {photoFailed ? <Text style={styles.error}>No se pudo subir la foto.</Text> : null}
+          {photoFailed ? <Text style={styles.error}>{prefsText('photoUploadFailed')}</Text> : null}
         </View>
       )}
     </View>

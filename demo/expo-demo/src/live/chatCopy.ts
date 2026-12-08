@@ -97,6 +97,9 @@ export const chatCopy = defineCopy({
     errorNetwork: 'Could not reach the API. Try again.',
     errorSession: 'The session closed: open it again to keep chatting.',
     errorGeneric: 'Could not complete the action ({code}).',
+
+    'unreadA11y.one': '{count} unread message',
+    'unreadA11y.other': '{count} unread messages',
   },
 });
 

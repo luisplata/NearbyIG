@@ -21,6 +21,7 @@ import type {
   Visibility,
 } from './types';
 import { isLiveNotificationKind, isPingStatus, isReportReason, isVisibility } from './types';
+import { liveText } from './liveCopy';
 
 /**
  * Cliente de la API del backend de la demo. Sólo las operations que el contrato
@@ -831,7 +832,7 @@ export function createLiveApi({ baseUrl, fetchImpl }: CreateLiveApiOptions): Liv
         throw new LiveApiError(
           response.status,
           'INVALID_PING',
-          'El ping no vino con la forma esperada.',
+          liveText('errorPingShape'),
         );
       }
       return ping;
@@ -868,7 +869,7 @@ export function createLiveApi({ baseUrl, fetchImpl }: CreateLiveApiOptions): Liv
         throw new LiveApiError(
           response.status,
           'INVALID_MESSAGE',
-          'El mensaje no vino con la forma esperada.',
+          liveText('errorMessageShape'),
         );
       }
       return message;
@@ -884,7 +885,7 @@ export function createLiveApi({ baseUrl, fetchImpl }: CreateLiveApiOptions): Liv
         throw new LiveApiError(
           response.status,
           'INVALID_BLOCK',
-          'El bloqueo no vino con la forma esperada.',
+          liveText('errorBlockShape'),
         );
       }
       return block;

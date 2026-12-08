@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { fmt } from '../generated/copy';
+import { fmt, fmtPlural } from '../generated/copy';
 import { useLive } from '../live/LiveProvider';
 import type { NotificationRow } from '../live/notifications';
 import { formatPingTime, pendingPings } from '../live/pings';
@@ -55,7 +55,7 @@ function DatasetNotifications() {
     <View style={styles.root}>
       <View style={styles.topRow}>
         <Text style={[text.small, styles.unread]}>
-          {fmt('notif.unread', { count: `${unread}` })}
+          {fmtPlural('notif.unread', unread)}
         </Text>
         <Button
           label={fmt('notif.markAllRead')}
@@ -146,7 +146,7 @@ function LiveNotifications() {
     <View style={styles.root}>
       <View style={styles.topRow}>
         <Text style={[text.small, styles.unread]}>
-          {safetyText('notifUnread', { count: `${unread}` })}
+          {safetyText.plural('notifUnread', unread)}
         </Text>
         <Button
           label={safetyText('notifLive')}

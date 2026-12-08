@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { fmt } from '../generated/copy';
+import { fmt, fmtPlural } from '../generated/copy';
 import { fixtures } from '../generated/fixtures';
 import { toSelfView } from '../live/adapter';
 import { unreadMatchCount } from '../live/chat';
@@ -221,8 +221,7 @@ export function DiscoveryScreen() {
 
       <View style={styles.countRow}>
         <Text style={[text.small, styles.count]}>
-          {fmt('discovery.count', {
-            count: `${profiles.length}`,
+          {fmtPlural('discovery.count', profiles.length, {
             radius: formatRadius(state.filters.radiusM),
           })}
         </Text>

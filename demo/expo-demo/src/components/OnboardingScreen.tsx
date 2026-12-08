@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { fmt } from '../generated/copy';
 import { fixtures } from '../generated/fixtures';
+import { prefsText } from '../live/prefsCopy';
 import type { Gender, Offer, Seek } from '../generated/fixtures';
 import type { ProfileUpdate } from '../live/api';
 import { colors, fontFamily, fontSize, radii, space } from '../theme/theme';
@@ -80,24 +81,23 @@ export function OnboardingScreen({
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
     >
-      <Text style={styles.title}>{mode === 'edit' ? 'Editar perfil' : 'Completá tu perfil'}</Text>
-      <Text style={styles.subtitle}>
-        Dos campos son los importantes: qué buscás y qué ofrecés. Eso es lo que ve alguien cuando
-        estás cerca.
+      <Text style={styles.title}>
+        {mode === 'edit' ? prefsText('onboardingEditTitle') : prefsText('onboardingTitle')}
       </Text>
+      <Text style={styles.subtitle}>{prefsText('onboardingSubtitle')}</Text>
 
-      <Text style={styles.label}>Nombre</Text>
+      <Text style={styles.label}>{prefsText('fieldName')}</Text>
       <TextInput
         value={nickname}
         onChangeText={setNickname}
-        placeholder="Cómo te llamás"
+        placeholder={prefsText('placeholderName')}
         placeholderTextColor={colors.muted}
         maxLength={40}
         style={styles.input}
-        accessibilityLabel="Nombre"
+        accessibilityLabel={prefsText('a11yName')}
       />
 
-      <Text style={styles.label}>Género</Text>
+      <Text style={styles.label}>{prefsText('fieldGender')}</Text>
       <View style={styles.chips}>
         {fixtures.filters.genders.map((value) => (
           <Chip
@@ -109,7 +109,7 @@ export function OnboardingScreen({
         ))}
       </View>
 
-      <Text style={styles.label}>Busco (hasta 3)</Text>
+      <Text style={styles.label}>{prefsText('fieldSeeks')}</Text>
       <View style={styles.chips}>
         {fixtures.intents.seeks.map((value) => (
           <Chip
@@ -121,7 +121,7 @@ export function OnboardingScreen({
         ))}
       </View>
 
-      <Text style={styles.label}>Ofrezco (hasta 3)</Text>
+      <Text style={styles.label}>{prefsText('fieldOffers')}</Text>
       <View style={styles.chips}>
         {fixtures.intents.offers.map((value) => (
           <Chip
@@ -133,59 +133,69 @@ export function OnboardingScreen({
         ))}
       </View>
 
-      <Text style={styles.label}>Estado (opcional)</Text>
+      <Text style={styles.label}>{prefsText('fieldStatus')}</Text>
       <TextInput
         value={statusText}
         onChangeText={setStatusText}
-        placeholder="Ej: trabajando en un café"
+        placeholder={prefsText('placeholderStatus')}
         placeholderTextColor={colors.muted}
         maxLength={80}
         style={styles.input}
-        accessibilityLabel="Estado"
+        accessibilityLabel={prefsText('a11yStatus')}
       />
 
-      <Text style={styles.label}>Bio (opcional)</Text>
+      <Text style={styles.label}>{prefsText('fieldBio')}</Text>
       <TextInput
         value={bioText}
         onChangeText={setBioText}
-        placeholder="Contá algo de vos"
+        placeholder={prefsText('placeholderBio')}
         placeholderTextColor={colors.muted}
         maxLength={280}
         multiline
         style={[styles.input, styles.multiline]}
-        accessibilityLabel="Bio"
+        accessibilityLabel={prefsText('a11yBio')}
       />
 
-      <Text style={styles.label}>Instagram (opcional)</Text>
+      <Text style={styles.label}>{prefsText('fieldInstagram')}</Text>
       <TextInput
         value={instagramHandle}
         onChangeText={(value) => setInstagramHandle(value.replace(/^@/, '').toLowerCase())}
-        placeholder="tu.usuario"
+        placeholder={prefsText('placeholderInstagram')}
         placeholderTextColor={colors.muted}
         autoCapitalize="none"
         autoCorrect={false}
         maxLength={30}
         style={styles.input}
-        accessibilityLabel="Instagram"
+        accessibilityLabel={prefsText('a11yInstagram')}
       />
 
       {error === null ? null : <Text style={styles.error}>{error}</Text>}
 
       <View style={styles.actions}>
         <Button
-          label={busy ? 'Guardando…' : mode === 'edit' ? 'Guardar cambios' : 'Publicar mi perfil'}
+          label={
+            busy
+              ? prefsText('saving')
+              : mode === 'edit'
+                ? prefsText('saveChanges')
+                : prefsText('publishProfile')
+          }
           onPress={submit}
           disabled={!valid || busy}
           fullWidth
         />
         {onCancel === undefined ? null : (
-          <Button label="Cancelar" variant="ghost" fullWidth onPress={onCancel} disabled={busy} />
+          <Button
+            label={prefsText('cancel')}
+            variant="ghost"
+            fullWidth
+            onPress={onCancel}
+            disabled={busy}
+          />
         )}
       </View>
       <Text style={styles.hint}>
-        {mode === 'edit'
-          ? 'Los cambios se ven en tu tarjeta y en el radar.'
-          : 'Hasta que publiques, tu perfil no aparece en el radar de los demás.'}
+        {mode === 'edit' ? prefsText('editHint') : prefsText('onboardingHint')}
       </Text>
     </ScrollView>
   );

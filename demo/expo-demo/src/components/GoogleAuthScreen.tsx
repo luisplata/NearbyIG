@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Image, Platform, StyleSheet, Text, View } from 'react-native';
 
 import { fmt } from '../generated/copy';
+import { liveText } from '../live/liveCopy';
 import { GOOGLE_IDENTITY_SCRIPT } from '../live/googleIdentity';
 import { signInWithGoogle } from '../live/googleSignIn';
 import { colors, fontFamily, fontSize, radii, space, text } from '../theme/theme';
@@ -43,7 +44,7 @@ export function GoogleAuthScreen({
     setNativeError(null);
     void signInWithGoogle(clientId)
       .then((idToken) => onCredential(idToken))
-      .catch(() => setNativeError('No se pudo iniciar sesión con Google.'))
+      .catch(() => setNativeError(liveText('authError')))
       .finally(() => setNativeBusy(false));
   };
 
@@ -120,18 +121,15 @@ export function GoogleAuthScreen({
         />
         <Text style={styles.tagline}>{fmt('about.club')}</Text>
 
-        <Text style={styles.title}>Entrá a NearBy</Text>
-        <Text style={styles.subtitle}>
-          Entrá con tu cuenta de Google para que tu perfil sea tuyo. Después elegís qué buscás y
-          qué ofrecés.
-        </Text>
+        <Text style={styles.title}>{liveText('authTitle')}</Text>
+        <Text style={styles.subtitle}>{liveText('authSubtitle')}</Text>
 
         {Platform.OS === 'web' ? (
           <View nativeID="gsi-button" style={styles.gsi} />
         ) : (
           <View style={styles.nativeActions}>
             <Button
-              label={nativeBusy ? 'Conectando…' : 'Continuar con Google'}
+              label={nativeBusy ? liveText('authConnecting') : liveText('authContinueGoogle')}
               onPress={signInNative}
               disabled={nativeBusy}
               fullWidth
@@ -140,14 +138,12 @@ export function GoogleAuthScreen({
           </View>
         )}
 
-        {busy ? <Text style={styles.busy}>Conectando…</Text> : null}
+        {busy ? <Text style={styles.busy}>{liveText('authConnecting')}</Text> : null}
         {error === null ? null : <Text style={styles.error}>{error}</Text>}
 
         <View style={styles.divider} />
-        <Button label="Entrar como demo" variant="outline" fullWidth onPress={onDemo} />
-        <Text style={styles.demoHint}>
-          El modo demo usa los perfiles ficticios del barrio, sin cuenta.
-        </Text>
+        <Button label={liveText('authDemo')} variant="outline" fullWidth onPress={onDemo} />
+        <Text style={styles.demoHint}>{liveText('authDemoHint')}</Text>
       </View>
     </View>
   );

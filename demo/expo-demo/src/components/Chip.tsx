@@ -13,6 +13,11 @@ export type ChipProps = {
   /** Chip DEMO: fondo accent y texto bg. */
   emphasis?: boolean;
   icon?: IconName;
+  /**
+   * Rol accesible del control. Por defecto `button`; el selector de idioma usa
+   * `radio` para que el lector anuncie la opción elegida como parte de un grupo.
+   */
+  role?: 'button' | 'radio';
 };
 
 /**
@@ -23,7 +28,14 @@ export type ChipProps = {
  * interna: así el anillo sigue la forma del control que recibe el foco y no
  * aparece como dos bordes distintos.
  */
-export function Chip({ label, selected = false, onPress, emphasis = false, icon }: ChipProps) {
+export function Chip({
+  label,
+  selected = false,
+  onPress,
+  emphasis = false,
+  icon,
+  role = 'button',
+}: ChipProps) {
   const focus = useFocusVisible();
   const foreground = emphasis ? colors.bg : selected ? colors.accent : colors.muted;
   const background = emphasis ? colors.accent : colors.surfaceAlt;
@@ -55,7 +67,7 @@ export function Chip({ label, selected = false, onPress, emphasis = false, icon 
 
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={role}
       accessibilityLabel={label}
       accessibilityState={{ selected }}
       onPress={onPress}
