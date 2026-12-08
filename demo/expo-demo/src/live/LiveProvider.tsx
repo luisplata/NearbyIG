@@ -27,6 +27,11 @@ import {
   type LiveSettings,
 } from './config';
 import {
+  isNetworkOnline,
+  reportNetworkResult,
+  subscribeVisibility,
+} from './connectivity';
+import {
   createLiveController,
   type BlockResult,
   type EventSourceLike,
@@ -178,6 +183,15 @@ function defaultEventSource(url: string): EventSourceLike | null {
   return new ctor(url) as unknown as EventSourceLike;
 }
 
+/**
+ * ¿La pestaña está a la vista? Sin `document` (nativo) no hay pestaña que
+ * esconder: se asume visible, y `subscribeVisibility` de todos modos es no-op.
+ */
+function pageVisible(): boolean {
+  const doc = (globalThis as { document?: { visibilityState?: string } }).document;
+  return doc === undefined || doc.visibilityState !== 'hidden';
+}
+
 export type LiveProviderProps = {
   store: DemoStore;
   children: ReactNode;
@@ -262,6 +276,9 @@ export function LiveProvider({
       // convergen: el motor de sonido deduce por id, así que reenviar un frame
       // no suena dos veces.
       onEvents: (events, selfId) => getSoundEngine().handleLiveEvents(events, selfId),
+      // Sin `navigator.onLine` (nativo) el latido es el único probe de red: en
+      // web esto es no-op porque ahí manda el navegador.
+      onNetworkProbe: reportNetworkResult,
     }),
   );
 
@@ -276,6 +293,27 @@ export function LiveProvider({
    */
   const offline = !useConnectivity();
   const showOnline = computeShowOnline(state.source, live, offline);
+
+  /**
+   * **Red y foco: un solo efecto.** El controlador no conoce el DOM; acá se le
+   * espeja el estado del store y se le avisa cuando la pestaña vuelve a primer
+   * plano. Sin conexión se cortan latido, stream, polling y bandejas sin tocar
+   * la sesión (D7); al volver, `resumePresence()` re-registra en el acto.
+   *
+   * Volver a la pestaña es el mismo gesto: una presencia de más de 12 s ya venció
+   * mientras el usuario estaba afuera, y sin el `PUT` el radar ajeno lo daría por
+   * ido. El guard es deliberado: pestaña oculta o device sin conexión no
+   * escriben presencia — ese `PUT` sólo sumaría fallos.
+   */
+  useEffect(() => {
+    controller.setNetworkOnline(!offline);
+    return subscribeVisibility(() => {
+      if (!pageVisible() || !isNetworkOnline()) {
+        return;
+      }
+      void controller.resumePresence();
+    });
+  }, [controller, offline]);
 
   /**
    * **Default: live cuando el build tiene API.** El dataset del build no es una

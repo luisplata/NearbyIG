@@ -106,6 +106,18 @@ import { zoneForPoint } from './zones';
  * reintenta una sola vez contra la base del build (`healApiOverride`). Es la
  * salida de un túnel de demo apagado que quedó guardado: sin esto la UI no tiene
  * cómo volver.
+ *
+ * **Sin conexión no es una sesión perdida (D7).** Cuando el device queda
+ * offline, `setNetworkOnline(false)` cierra el stream y apaga latido, polling,
+ * bandejas y seguimiento **sin** tocar `status`/`session`. Mientras dure, los
+ * fallos del latido y del transporte no se cuentan: dos fallos seguidos llaman a
+ * `degrade()`, que hace logout y deja `session: null`, y un offline de 20 s
+ * destruiría una sesión perfectamente viva. Al volver, `resumePresence()` rearma
+ * el latido, hace un `PUT /presence` inmediato (la TTL de 12 s ya venció) y
+ * reconstruye transporte y bandejas. Una sesión que ya había degradado no se
+ * auto-reconecta: sin sesión no hay nada que reanudar y la UI queda con su chip
+ * de reintento. En un runtime sin `navigator.onLine` (nativo, fuera de alcance)
+ * la vuelta de la red no tiene evento: el próximo gesto del usuario reintenta.
  */
 
 export type EventSourceLike = {
@@ -240,6 +252,13 @@ export type LiveControllerPorts = {
   streamStallMs?: number;
   /** Cada cuánto se pregunta al watchdog. Default: 5 s. */
   watchdogTickMs?: number;
+  /**
+   * Pista de red para runtimes sin `navigator.onLine` (nativo). El latido es el
+   * único probe real: un `PUT /presence` que llega prueba que hay red; uno que
+   * muere por red lo desmiente. En web el provider pasa `reportNetworkResult`,
+   * que es no-op porque ahí manda el navegador.
+   */
+  onNetworkProbe?: (online: boolean) => void;
 };
 
 export type LiveController = {
@@ -333,6 +352,26 @@ export type LiveController = {
   dismissZoneSheet(): void;
   claim(slot: number): Promise<LiveActionResult>;
   takeover(slot: number): Promise<LiveActionResult>;
+  /**
+   * Red del device (D7). `false` apaga latido, polling, bandejas y seguimiento
+   * **y cierra el stream**, sin tocar `status`, `notice` ni `session`: la red no
+   * es estado de sesión. Mientras está apagada, los fallos del latido y del
+   * transporte no se cuentan, así que un offline de 20 s no puede terminar en
+   * `degrade()` (que hace logout y deja `session: null`).
+   *
+   * **Límite conocido:** si la sesión ya degradó, volver online no la
+   * reconecta (no hay sesión que reanudar). La UI queda con el chip de
+   * reintento existente, que es el gesto explícito para abrir una nueva.
+   */
+  setNetworkOnline(online: boolean): void;
+  /**
+   * Reanuda la presencia después de la pausa offline o al volver a la pestaña:
+   * rearma el latido, hace un `PUT /presence` inmediato (con su `refreshDiscovery`)
+   * y reconstruye transporte y bandejas si faltan. Sin sesión o sin presencia es
+   * no-op. Idempotente dentro del mismo gesto: dos avisos juntos (red y
+   * visibilidad) no escriben la presencia dos veces.
+   */
+  resumePresence(): Promise<void>;
 };
 
 const DEFAULT_HEARTBEAT_MS = 8_000;
@@ -344,6 +383,15 @@ const DEFAULT_RESEED_MS = 1_200;
 const DEFAULT_PINGS_MS = 5_000;
 /** 5 s: revisar el watchdog es barato y el silencio se detecta dentro de 5 s. */
 const DEFAULT_WATCHDOG_TICK_MS = 5_000;
+/**
+ * Ventana de coalescencia de `resumePresence()`.
+ *
+ * `online` y `visibilitychange` pueden llegar en el mismo gesto (volver a la
+ * pestaña reconecta la red). Dos `PUT /presence` del mismo hecho son dos
+ * escrituras y un hueco de TTL gratis; 1 s alcanza para unirlas sin atrasar la
+ * reconexión siguiente.
+ */
+const RESUME_COALESCE_MS = 1_000;
 /**
  * Tope de páginas que se leen de una conversación.
  *
@@ -395,6 +443,15 @@ export function createLiveController(ports: LiveControllerPorts): LiveController
   let filters: DiscoveryFilters | null = null;
   let queryKey = '';
   let failures = 0;
+  /**
+   * Red del device caída (D7). Vive **fuera** de `state`: la red no es estado de
+   * sesión y no debe ensuciar el golden ni la UI. Mientras es `true`, el latido
+   * y los errores de stream/poll no cuentan fallos: `degrade()` hace logout y
+   * `session: null`, así que un offline de 20 s destruiría la sesión.
+   */
+  let networkOffline = false;
+  /** Marca del último `resumePresence()`: evita dos `PUT` por el mismo gesto. */
+  let lastResumeAt = 0;
   let polling = false;
   let source: EventSourceLike | null = null;
   let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
@@ -836,6 +893,9 @@ export function createLiveController(ports: LiveControllerPorts): LiveController
     clearTimers();
     stopPolling();
     closeStream();
+    // Sin sesión no hay latido que pausar: el flag no puede quedar trabado para
+    // el próximo `start()`.
+    networkOffline = false;
     cursor = null;
     failures = 0;
     presence = null;
@@ -885,6 +945,9 @@ export function createLiveController(ports: LiveControllerPorts): LiveController
     clearTimers();
     stopPolling();
     closeStream();
+    // La próxima sesión arranca con vida propia: si la pausa offline quedó
+    // puesta, el latido nuevo no puede nacer salteado.
+    networkOffline = false;
     cursor = null;
     failures = 0;
     presence = null;
@@ -1090,6 +1153,12 @@ export function createLiveController(ports: LiveControllerPorts): LiveController
         set({ notice: null });
       }
     } catch (error) {
+      // D7: un poll que muere mientras el device está sin conexión no prueba
+      // que la sesión murió. La pausa ya apagó el timer; esto cubre el request
+      // que quedó en vuelo.
+      if (networkOffline) {
+        return;
+      }
       failures += 1;
       if (failures >= 2) {
         degrade(error);
@@ -1118,9 +1187,18 @@ export function createLiveController(ports: LiveControllerPorts): LiveController
     void pollOnce();
   };
 
+  /**
+   * El stream se cayó. **Con el device sin conexión el error no es del
+   * transporte**: no se abre polling (fallaría igual y sumaría fallos hacia un
+   * `degrade` que cierra la sesión). La reconexión la pide `resumePresence()`
+   * cuando la red vuelve.
+   */
   const onStreamError = (): void => {
     stopWatchdog();
     closeStream();
+    if (networkOffline) {
+      return;
+    }
     startPolling();
   };
 
@@ -1192,11 +1270,26 @@ export function createLiveController(ports: LiveControllerPorts): LiveController
     if (api === null || presence === null || state.session === null) {
       return;
     }
+    // D7: sin red el latido no es evidencia de que la sesión murió. Se saltea
+    // sin contar: el timer ya está apagado por la pausa, pero un `beat()` en
+    // vuelo o uno pedido por `resumePresence()` puede llegar acá.
+    if (networkOffline) {
+      return;
+    }
     try {
       await api.presence(presence);
+      // Un `PUT` que llega es la prueba de red que tiene el nativo (D3).
+      ports.onNetworkProbe?.(true);
       await refreshDiscovery();
       failures = 0;
     } catch (error) {
+      // La pista sólo desmiente la red cuando el fallo es de red: un 500/401
+      // con red arriba no es "sin conexión".
+      ports.onNetworkProbe?.(isNetworkFailure(error) ? false : true);
+      // La red se fue entre el pedido y la respuesta: no es un fallo de sesión.
+      if (networkOffline) {
+        return;
+      }
       failures += 1;
       if (failures >= 2) {
         degrade(error);
@@ -1219,6 +1312,67 @@ export function createLiveController(ports: LiveControllerPorts): LiveController
       return;
     }
     armHeartbeat();
+  };
+
+  /**
+   * **Pausa por red (D7).** Apaga todo lo que toca la red y cierra el stream.
+   *
+   * El orden importa: primero se cierran transporte y timers —`closeStream()`
+   * desengancha `onerror` antes de cerrar, así el cierre no puede disparar un
+   * fallo— y recién después se levanta el flag. Todo el bloque es sincrónico, así
+   * que no hay `await` donde un request en vuelo pueda colarse: cuando su
+   * `catch` corre, `networkOffline` ya está en `true` y el guard lo descarta.
+   *
+   * **No toca `status`/`session`/`notice`.** La pausa no es una degradación: al
+   * volver, la misma sesión sigue viva y `resumePresence()` la re-registra.
+   */
+  const pausePresence = (): void => {
+    clearTimers();
+    stopPolling();
+    closeStream();
+    networkOffline = true;
+    // Los fallos previos a la pausa no se emparejan con los de después: sin
+    // esto, un `unreachable` y una caída de red sumarían el `>= 2` de `degrade`.
+    failures = 0;
+  };
+
+  /**
+   * **Reanudación (D8).** Re-registra la presencia en el acto y reconstruye lo
+   * que la pausa apagó.
+   *
+   * **Un solo `PUT`.** No usa `refreshAll()`: ése no rearma la fase del latido y
+   * deja dos escrituras seguidas del mismo hecho. Acá se rearma primero
+   * (`armHeartbeat`) y el `beat()` inmediato hereda el turno, así el próximo
+   * `PUT` cae recién dentro de un intervalo completo. `beat()` ya trae su
+   * `refreshDiscovery()`.
+   *
+   * **Idempotente.** `connectStream()`/`startPingPoll()` se saltean si ya hay
+   * transporte y timer; la ventana de coalescencia evita que `online` y
+   * `visibilitychange` del mismo gesto escriban la presencia dos veces.
+   */
+  const resumePresence = async (): Promise<void> => {
+    if (api === null || state.session === null || presence === null) {
+      return;
+    }
+    // El flag se limpia antes de cualquier salida: la red volvió aunque el
+    // `PUT` falle después, y los fallos de ese `PUT` ya son contables.
+    networkOffline = false;
+    const now = Date.now();
+    const coalesced = now - lastResumeAt < RESUME_COALESCE_MS;
+    lastResumeAt = now;
+    armHeartbeat();
+    if (!coalesced) {
+      await beat();
+    }
+    // Si el latido encontró la red caída otra vez, no se abre un transporte que
+    // va a fallar: la próxima reconexión lo reintenta.
+    if (networkOffline || api === null || state.session === null) {
+      return;
+    }
+    if (source === null && pollTimer === null) {
+      await connectStream();
+    }
+    startPingPoll();
   };
 
   const refreshRows = async (): Promise<void> => {
@@ -2111,12 +2265,27 @@ export function createLiveController(ports: LiveControllerPorts): LiveController
     },
     refresh: async () => {
       await refreshDiscovery().catch((error: unknown) => {
+        if (networkOffline) {
+          return;
+        }
         failures += 1;
         if (failures >= 2) {
           degrade(error);
         }
       });
     },
+    setNetworkOnline: (online) => {
+      if (online) {
+        void resumePresence();
+        return;
+      }
+      // Idempotente: el provider espeja el mismo valor en cada render.
+      if (networkOffline) {
+        return;
+      }
+      pausePresence();
+    },
+    resumePresence,
     refreshAll,
     refreshRows,
     refreshPings,
