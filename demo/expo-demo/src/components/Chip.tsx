@@ -75,6 +75,9 @@ export function Chip({
       accessibilityRole={role}
       accessibilityLabel={label}
       accessibilityState={role === 'radio' ? { checked: selected } : { selected }}
+      // React Native Web 0.21 ya no lee `accessibilityState`: el `aria-*` de
+      // nivel superior es lo que llega al DOM. En nativo manda el state de arriba.
+      aria-checked={role === 'radio' ? selected : undefined}
       onPress={onPress}
       onFocus={focus.onFocus}
       onBlur={focus.onBlur}
