@@ -117,6 +117,29 @@ export const liveCopy = defineCopy({
     pull: 'Tirá para actualizar',
     pullRelease: 'Soltá para actualizar',
     pullBusy: 'Actualizando…',
+
+    // Entrada con Google y errores de sesión/onboarding (App los traduce por
+    // código). El texto no vive en el catálogo porque la autenticación real no
+    // existe en el artefacto publicado.
+    authTitle: 'Entrá a NearBy',
+    authSubtitle:
+      'Entrá con tu cuenta de Google para que tu perfil sea tuyo. Después elegís qué buscás y qué ofrecés.',
+    authConnecting: 'Conectando…',
+    authContinueGoogle: 'Continuar con Google',
+    authDemo: 'Entrar como demo',
+    authDemoHint: 'El modo demo usa los perfiles ficticios del barrio, sin cuenta.',
+    authError: 'No se pudo iniciar sesión con Google.',
+    errorAuthNotConfigured: 'El login con Google todavía no está configurado en el servidor.',
+    errorAuthInvalid: 'Google no pudo validar tu cuenta. Probá de nuevo.',
+    errorRegionUnavailable: 'La región de la demo no está disponible.',
+    errorSessionOpen: 'No pudimos abrir tu sesión. Probá de nuevo.',
+    errorValidation: 'Revisá los datos: hay algo que el servidor no aceptó.',
+    errorProfileNotFound: 'Tu perfil ya no existe. Volvé a entrar.',
+    errorSessionExpired: 'La sesión venció. Volvé a entrar con Google.',
+    errorProfileSave: 'No pudimos guardar tu perfil. Probá de nuevo.',
+    errorPingShape: 'El ping no vino con la forma esperada.',
+    errorMessageShape: 'El mensaje no vino con la forma esperada.',
+    errorBlockShape: 'El bloqueo no vino con la forma esperada.',
   },
   en: {
     liveBadge: 'Data mode: {mode}',
@@ -131,7 +154,7 @@ export const liveCopy = defineCopy({
     sessionLine: 'region {region} · {profileId} · {slot}',
     slot: 'slot #{slot}',
     guest: 'guest',
-    profiles: '{count} profiles',
+    profiles: '{count} people',
     transportSse: 'SSE',
     transportPolling: 'HTTP polling',
     retry: 'Retry',
@@ -208,6 +231,29 @@ export const liveCopy = defineCopy({
     // `Refreshing…` y no la raíz con "up-date": el gate léxico prohíbe la
     // secuencia que contiene el nombre de la función de citas.
     pullBusy: 'Refreshing…',
+
+    authTitle: 'Sign in to NearBy',
+    authSubtitle:
+      'Sign in with your Google account so your profile is yours. Then you choose what you are looking for and what you offer.',
+    authConnecting: 'Connecting…',
+    authContinueGoogle: 'Continue with Google',
+    authDemo: 'Enter as demo',
+    authDemoHint: 'Demo mode uses fictional neighborhood profiles, no account needed.',
+    authError: 'Could not sign in with Google.',
+    errorAuthNotConfigured: 'Google sign-in is not configured on the server yet.',
+    errorAuthInvalid: 'Google could not validate your account. Try again.',
+    errorRegionUnavailable: 'The demo region is not available.',
+    errorSessionOpen: 'We could not open your session. Try again.',
+    errorValidation: 'Check your input: the server rejected something.',
+    errorProfileNotFound: 'Your profile no longer exists. Sign in again.',
+    errorSessionExpired: 'Your session expired. Sign in with Google again.',
+    errorProfileSave: 'We could not save your profile. Try again.',
+    errorPingShape: 'The ping did not have the expected shape.',
+    errorMessageShape: 'The message did not have the expected shape.',
+    errorBlockShape: 'The block did not have the expected shape.',
+
+    'profiles.one': '{count} person',
+    'profiles.other': '{count} people',
   },
 });
 

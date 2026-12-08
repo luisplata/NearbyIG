@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { fmt } from '../generated/copy';
+import { settingsText } from '../i18n/settingsCopy';
 import { fixtures } from '../generated/fixtures';
 import { toSelfView } from '../live/adapter';
 import { useLive } from '../live/LiveProvider';
@@ -19,6 +20,7 @@ import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
 import { Icon, type IconName } from '../components/Icon';
 import { IntentionChips } from '../components/IntentionChips';
+import { LanguagePicker } from '../components/LanguagePicker';
 import { OnboardingScreen } from '../components/OnboardingScreen';
 import { PressableRow } from '../components/PressableRow';
 import { ToggleRow } from '../components/ToggleRow';
@@ -101,8 +103,8 @@ export function SettingsScreen() {
       }
       setAccountError(
         result.code === 'VALIDATION_FAILED'
-          ? 'Revisá los datos: hay algo que el servidor no aceptó.'
-          : 'No pudimos guardar tu perfil. Probá de nuevo.',
+          ? prefsText('errorValidation')
+          : prefsText('errorProfileSave'),
       );
     });
   };
@@ -113,7 +115,7 @@ export function SettingsScreen() {
     void live.deleteAccount().then((result) => {
       setAccountBusy(false);
       if (!result.ok) {
-        setAccountError('No pudimos eliminar tu cuenta. Probá de nuevo.');
+        setAccountError(prefsText('errorAccountDelete'));
         return;
       }
       setConfirmDelete(false);
@@ -128,9 +130,9 @@ export function SettingsScreen() {
       const data = await pickPhotoBase64();
       if (data === null) return;
       const result = await live.uploadPhoto(data);
-      if (!result.ok) setPhotoError('No se pudo subir la foto.');
+      if (!result.ok) setPhotoError(prefsText('photoUploadFailed'));
     } catch {
-      setPhotoError('No se pudo elegir la foto.');
+      setPhotoError(prefsText('photoPickFailed'));
     } finally {
       setPhotoBusy(false);
     }
@@ -187,7 +189,7 @@ export function SettingsScreen() {
       {isAccount ? (
         <>
           <Button
-            label="Editar perfil"
+            label={prefsText('onboardingEditTitle')}
             variant="outline"
             fullWidth
             onPress={() => {
@@ -196,7 +198,7 @@ export function SettingsScreen() {
             }}
           />
           <Button
-            label={photoBusy ? 'Subiendo…' : 'Cambiar foto'}
+            label={photoBusy ? prefsText('photoUploading') : prefsText('changePhoto')}
             variant="outline"
             fullWidth
             disabled={photoBusy}
@@ -276,6 +278,10 @@ export function SettingsScreen() {
         onChange={prefs.setSoundEnabled}
       />
 
+      <Text style={[text.small, styles.sectionLabel]}>{settingsText('languageTitle')}</Text>
+      <LanguagePicker />
+      <Text style={[text.small, styles.resetHint]}>{settingsText('languageHint')}</Text>
+
       <EntryRow
         icon="lock"
         label={fmt('settings.privacy')}
@@ -345,11 +351,9 @@ export function SettingsScreen() {
 
       {isAccount ? (
         <View style={styles.reset}>
-          <Text style={[text.small, styles.resetHint]}>
-            Tu cuenta es real: la sesión y el perfil se guardan en el servidor.
-          </Text>
+          <Text style={[text.small, styles.resetHint]}>{prefsText('accountRealNote')}</Text>
           <Button
-            label="Cerrar sesión"
+            label={prefsText('logout')}
             variant="outline"
             fullWidth
             disabled={accountBusy}
@@ -358,12 +362,12 @@ export function SettingsScreen() {
           {confirmDelete ? (
             <>
               <Text style={[text.small, styles.resetHint]}>
-                ¿Eliminar tu cuenta y tu perfil? Esta acción no se puede deshacer.
+                {prefsText('deleteConfirm')}
               </Text>
               <View style={styles.confirmRow}>
                 <View style={styles.action}>
                   <Button
-                    label="Eliminar"
+                    label={prefsText('delete')}
                     variant="danger"
                     fullWidth
                     disabled={accountBusy}
@@ -383,7 +387,7 @@ export function SettingsScreen() {
             </>
           ) : (
             <Button
-              label="Eliminar mi cuenta"
+              label={prefsText('deleteAccount')}
               variant="danger"
               fullWidth
               disabled={accountBusy}

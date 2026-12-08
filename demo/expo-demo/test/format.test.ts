@@ -26,4 +26,19 @@ describe('formatDistance', () => {
       expect(formatRadius(radius)).toBe(formatDistance(radius));
     }
   });
+
+  it('usa punto decimal en en y coma en es (R-5)', () => {
+    expect(formatDistance(1200, 'es')).toBe('1,2 km');
+    expect(formatDistance(1200, 'en')).toBe('1.2 km');
+  });
+
+  it('los metros no cambian entre locales', () => {
+    expect(formatDistance(850, 'es')).toBe('850 m');
+    expect(formatDistance(850, 'en')).toBe('850 m');
+  });
+
+  it('formatRadius respeta el locale recibido', () => {
+    expect(formatRadius(2400, 'en')).toBe('2.4 km');
+    expect(formatRadius(2400, 'es')).toBe('2,4 km');
+  });
 });

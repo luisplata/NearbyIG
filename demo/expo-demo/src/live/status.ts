@@ -138,5 +138,5 @@ export function liveLocationText(live: LiveState): string | null {
 }
 
 export function liveCountText(count: number): string {
-  return liveText('profiles', { count: String(count) });
+  return liveText.plural('profiles', count);
 }

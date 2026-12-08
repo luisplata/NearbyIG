@@ -133,6 +133,9 @@ export const safetyCopy = defineCopy({
     errorRate: 'Too many actions in a row. Wait a moment.',
     errorNetwork: 'Could not reach the API. Try again.',
     errorGeneric: 'Could not complete the action ({code}).',
+
+    'notifUnread.one': '{count} unread',
+    'notifUnread.other': '{count} unread',
   },
 });
 

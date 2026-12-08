@@ -18,10 +18,11 @@ import { SimSheet } from './components/SimSheet';
 import { ToastHost } from './components/ToastHost';
 import { VisibilitySwitch } from './components/VisibilitySwitch';
 import { ZoneSheet } from './components/ZoneSheet';
-import { fmt } from './generated/copy';
+import { fmt, fmtPlural } from './generated/copy';
 import { I18nProvider, useI18nReady } from './i18n/I18nProvider';
 import { useLocale } from './i18n/useLocale';
 import { chatText } from './live/chatCopy';
+import { liveText } from './live/liveCopy';
 import { LiveProvider, useLive } from './live/LiveProvider';
 import { prefsText } from './live/prefsCopy';
 import { safetyText } from './live/safetyCopy';
@@ -340,14 +341,14 @@ function DemoShell() {
                 icon="bellOutline"
                 label={
                   bell > 0
-                    ? fmt('a11y.notificationsBadge', { count: `${bell}` })
+                    ? fmtPlural('a11y.notificationsBadge', bell)
                     : fmt('nav.notifications')
                 }
                 onPress={() => openNotifications()}
               />
               <CountBadge
                 count={bell}
-                label={fmt('a11y.notificationsBadge', { count: `${bell}` })}
+                label={fmtPlural('a11y.notificationsBadge', bell)}
               />
             </View>
           </View>
@@ -488,19 +489,17 @@ function OverlayBody({
 }
 
 function authErrorText(code: string | null): string {
-  if (code === 'NOT_IMPLEMENTED') {
-    return 'El login con Google todavía no está configurado en el servidor.';
-  }
-  if (code === 'UNAUTHENTICATED') return 'Google no pudo validar tu cuenta. Probá de nuevo.';
-  if (code === 'REGION_UNAVAILABLE') return 'La región de la demo no está disponible.';
-  return 'No pudimos abrir tu sesión. Probá de nuevo.';
+  if (code === 'NOT_IMPLEMENTED') return liveText('errorAuthNotConfigured');
+  if (code === 'UNAUTHENTICATED') return liveText('errorAuthInvalid');
+  if (code === 'REGION_UNAVAILABLE') return liveText('errorRegionUnavailable');
+  return liveText('errorSessionOpen');
 }
 
 function onboardingErrorText(code: string | null): string {
-  if (code === 'VALIDATION_FAILED') return 'Revisá los datos: hay algo que el servidor no aceptó.';
-  if (code === 'PROFILE_NOT_FOUND') return 'Tu perfil ya no existe. Volvé a entrar.';
-  if (code === 'UNAUTHENTICATED') return 'La sesión venció. Volvé a entrar con Google.';
-  return 'No pudimos guardar tu perfil. Probá de nuevo.';
+  if (code === 'VALIDATION_FAILED') return liveText('errorValidation');
+  if (code === 'PROFILE_NOT_FOUND') return liveText('errorProfileNotFound');
+  if (code === 'UNAUTHENTICATED') return liveText('errorSessionExpired');
+  return liveText('errorProfileSave');
 }
 
 const styles = StyleSheet.create({
