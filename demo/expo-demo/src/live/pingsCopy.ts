@@ -11,43 +11,76 @@
  * `ping.inboxEmpty`, `ping.sent`, `ping.sentStatus`, `notif.ping` (el toast) y
  * `intention.*`.
  */
-export const pingsCopy = {
-  tabInbox: 'Recibidos',
-  tabSent: 'Enviados',
-  refresh: 'Actualizar',
-  liveHint: 'En vivo: el backend resuelve cada ping y avisa el match.',
+import { copyText, defineCopy } from '../i18n/copy';
 
-  statusPending: 'Pendiente',
-  statusAccepted: 'Match creado',
-  statusRejected: 'Rechazado',
-  statusExpired: 'Vencido',
+export const pingsCopy = defineCopy({
+  es: {
+    tabInbox: 'Recibidos',
+    tabSent: 'Enviados',
+    refresh: 'Actualizar',
+    liveHint: 'En vivo: el backend resuelve cada ping y avisa el match.',
 
-  inboxEmptyLive: 'Todavía no te llegó ningún ping en esta sesión.',
-  sentEmptyLive: 'Todavía no enviaste pings en esta sesión.',
-  matchCreated: 'Match creado con {name}',
+    statusPending: 'Pendiente',
+    statusAccepted: 'Match creado',
+    statusRejected: 'Rechazado',
+    statusExpired: 'Vencido',
 
-  send: 'Enviar ping',
-  sending: 'Enviando…',
-  sendPending: 'Ping enviado. Esperando respuesta.',
-  guestNote: 'Sesión de invitado: no hay un perfil propio con el que enviar pings.',
+    inboxEmptyLive: 'Todavía no te llegó ningún ping en esta sesión.',
+    sentEmptyLive: 'Todavía no enviaste pings en esta sesión.',
+    matchCreated: 'Match creado con {name}',
 
-  notifLive: 'Ping de {name}',
+    send: 'Enviar ping',
+    sending: 'Enviando…',
+    sendPending: 'Ping enviado. Esperando respuesta.',
+    guestNote: 'Sesión de invitado: no hay un perfil propio con el que enviar pings.',
 
-  errorDuplicate: 'Ya le mandaste un ping a este perfil. Esperá la respuesta.',
-  errorExpired: 'Ese ping venció. Podés mandar uno nuevo.',
-  errorResolved: 'Ese ping ya estaba resuelto.',
-  errorForbidden: 'No podés resolver ese ping.',
-  errorTarget: 'Ese perfil ya no está disponible.',
-  errorRate: 'Mandaste demasiados pings seguidos. Esperá un momento.',
-  errorNetwork: 'No se pudo hablar con la API. Probá de nuevo.',
-  errorSession: 'La sesión se cerró: volvé a abrirla para seguir usando pings.',
-  errorGeneric: 'No se pudo completar la acción ({code}).',
-} as const;
+    notifLive: 'Ping de {name}',
 
-export type PingsCopyKey = keyof typeof pingsCopy;
+    errorDuplicate: 'Ya le mandaste un ping a este perfil. Esperá la respuesta.',
+    errorExpired: 'Ese ping venció. Podés mandar uno nuevo.',
+    errorResolved: 'Ese ping ya estaba resuelto.',
+    errorForbidden: 'No podés resolver ese ping.',
+    errorTarget: 'Ese perfil ya no está disponible.',
+    errorRate: 'Mandaste demasiados pings seguidos. Esperá un momento.',
+    errorNetwork: 'No se pudo hablar con la API. Probá de nuevo.',
+    errorSession: 'La sesión se cerró: volvé a abrirla para seguir usando pings.',
+    errorGeneric: 'No se pudo completar la acción ({code}).',
+  },
+  en: {
+    tabInbox: 'Inbox',
+    tabSent: 'Sent',
+    refresh: 'Refresh',
+    liveHint: 'Live: the backend resolves each ping and announces the match.',
 
-/** Interpolación `{param}` igual que `fmt()` y `liveText()`. */
-export function pingText(key: PingsCopyKey, params: Record<string, string> = {}): string {
-  const template = pingsCopy[key] as string;
-  return template.replace(/\{(\w+)\}/g, (_match, name: string) => params[name] ?? `{${name}}`);
-}
+    statusPending: 'Pending',
+    statusAccepted: 'Match created',
+    statusRejected: 'Rejected',
+    statusExpired: 'Expired',
+
+    inboxEmptyLive: 'No ping has reached you in this session yet.',
+    sentEmptyLive: 'You have not sent any pings in this session.',
+    matchCreated: 'Match created with {name}',
+
+    send: 'Send ping',
+    sending: 'Sending…',
+    sendPending: 'Ping sent. Waiting for a reply.',
+    guestNote: 'Guest session: there is no profile of your own to send pings with.',
+
+    notifLive: 'Ping from {name}',
+
+    errorDuplicate: 'You already sent a ping to this profile. Wait for the reply.',
+    errorExpired: 'That ping expired. You can send a new one.',
+    errorResolved: 'That ping was already resolved.',
+    errorForbidden: 'You cannot resolve that ping.',
+    errorTarget: 'That profile is no longer available.',
+    errorRate: 'You sent too many pings in a row. Wait a moment.',
+    errorNetwork: 'Could not reach the API. Try again.',
+    errorSession: 'The session closed: open it again to keep using pings.',
+    errorGeneric: 'Could not complete the action ({code}).',
+  },
+});
+
+export type PingsCopyKey = keyof typeof pingsCopy.es;
+
+/** Texto de pings: locale activo → ES → `[key]`. */
+export const pingText = copyText(pingsCopy);

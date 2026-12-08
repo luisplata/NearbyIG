@@ -170,7 +170,7 @@ describe('motivos de falla', () => {
   it('el vocabulario es exactamente los dos motivos nativos', () => {
     expect(NATIVE_FAILURES).toEqual(['failStyle', 'failTimeout']);
     for (const reason of NATIVE_FAILURES) {
-      expect(Object.hasOwn(mapCopy, reason), reason).toBe(true);
+      expect(Object.hasOwn(mapCopy.es, reason), reason).toBe(true);
     }
   });
 

@@ -8,7 +8,7 @@ import { matchForPeer } from '../live/matches';
 import { pingErrorKey, pingForPeer, pingSendBlock } from '../live/pings';
 import { pingText } from '../live/pingsCopy';
 import { isBlockedPeer, safetyErrorKey } from '../live/safety';
-import { safetyCopy, safetyText } from '../live/safetyCopy';
+import { safetyText } from '../live/safetyCopy';
 import { useDemo } from '../state/DemoProvider';
 import { formatDistance } from '../state/format';
 import {
@@ -237,7 +237,7 @@ export function ProfileScreen() {
       <View style={styles.actionsRow}>
         <View style={styles.action}>
           <Button
-            label={safetyCopy.report}
+            label={safetyText('report')}
             variant="outline"
             fullWidth
             onPress={() =>
@@ -247,7 +247,7 @@ export function ProfileScreen() {
         </View>
         <View style={styles.action}>
           <Button
-            label={blocked ? fmt('safety.unblock') : safetyCopy.block}
+            label={blocked ? fmt('safety.unblock') : safetyText('block')}
             variant={blocked ? 'outline' : 'danger'}
             fullWidth
             disabled={blockBusy}

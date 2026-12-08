@@ -5,7 +5,7 @@ import { fmt } from '../generated/copy';
 import { useLive } from '../live/LiveProvider';
 import { isReportReason, REPORT_REASONS, type ReportReason } from '../live/types';
 import { safetyErrorKey } from '../live/safety';
-import { reasonText, safetyCopy, safetyText } from '../live/safetyCopy';
+import { reasonText, safetyText } from '../live/safetyCopy';
 import { useDemo } from '../state/DemoProvider';
 import { profileById } from '../state/selectors';
 import { colors, fontFamily, space, text } from '../theme/theme';
@@ -64,14 +64,14 @@ export function SafetyScreen() {
       {liveMode ? (
         already ? (
           <View style={styles.acuse}>
-            <Text style={[text.body, { color: colors.accent }]}>{safetyCopy.reportDone}</Text>
-            <Text style={[text.small, { color: colors.muted }]}>{safetyCopy.reportNote}</Text>
+            <Text style={[text.body, { color: colors.accent }]}>{safetyText('reportDone')}</Text>
+            <Text style={[text.small, { color: colors.muted }]}>{safetyText('reportNote')}</Text>
           </View>
         ) : (
           <>
             <ReportSheet
               busy={busy}
-              note={safetyCopy.reportNote}
+              note={safetyText('reportNote')}
               reasons={REPORT_REASONS.map((reason) => ({
                 value: reason,
                 label: reasonText(reason),

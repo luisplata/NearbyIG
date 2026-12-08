@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { fmt } from '../generated/copy';
 import { useLive } from '../live/LiveProvider';
 import { safetyErrorKey, type BlockRow } from '../live/safety';
-import { safetyCopy, safetyText } from '../live/safetyCopy';
+import { safetyText } from '../live/safetyCopy';
 import { useDemo } from '../state/DemoProvider';
 import { formatDistance } from '../state/format';
 import { profileById } from '../state/selectors';
@@ -45,7 +45,7 @@ export function BlockedScreen() {
     return (
       <View style={styles.root}>
         {live.blocks.length === 0 ? (
-          <EmptyState message={safetyCopy.blockListEmpty} icon="block" />
+          <EmptyState message={safetyText('blockListEmpty')} icon="block" />
         ) : (
           <ScrollView contentContainerStyle={styles.list}>
             {live.blocks.map((row) => (
@@ -74,7 +74,7 @@ export function BlockedScreen() {
             {safetyText(safetyErrorKey(live.blockError), { code: live.blockError })}
           </Text>
         )}
-        <Text style={[text.small, styles.hint]}>{safetyCopy.blockListLiveHint}</Text>
+        <Text style={[text.small, styles.hint]}>{safetyText('blockListLiveHint')}</Text>
       </View>
     );
   }
