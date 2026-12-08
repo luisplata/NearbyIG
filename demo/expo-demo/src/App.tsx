@@ -262,6 +262,14 @@ function DemoShell() {
     });
   };
 
+  /**
+   * Login: la pantalla de Google y, encima, el selector de zona.
+   *
+   * El botón demo no puede abrir sesión sin zona (`start()` queda en
+   * `needs-zone`), y sin sesión esta rama volvía a pintar el login: el sheet de
+   * zona vivía sólo en el árbol de la app, que acá es inalcanzable. Un navegador
+   * con la zona ya guardada no lo notaba; uno limpio veía un botón muerto.
+   */
   if (live.authRequired && live.state.session === null) {
     return (
       <DemoFrame>
@@ -272,6 +280,11 @@ function DemoShell() {
           onCredential={handleGoogleCredential}
           onDemo={() => void live.enable()}
         />
+        {live.state.zonePrompt === null ? null : (
+          <SheetLayer onClose={live.dismissZoneSheet}>
+            <ZoneSheet cause={live.state.zonePrompt} />
+          </SheetLayer>
+        )}
       </DemoFrame>
     );
   }
