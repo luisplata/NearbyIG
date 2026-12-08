@@ -333,13 +333,19 @@ export type LiveTransport = 'none' | 'sse' | 'polling';
  */
 export type LiveStatus = 'idle' | 'needs-zone' | 'connecting' | 'live' | 'polling' | 'offline';
 
-/** Aviso para la UI, sin copy adentro: el texto lo resuelve `liveCopy`. */
+/**
+ * Aviso para la UI, sin copy adentro: el texto lo resuelve `liveCopy`.
+ *
+ * `no-network` es del device (sin conexión), no del server: no reemplaza a
+ * `unreachable` (red arriba, API caída). Cada uno pide una acción distinta.
+ */
 export type LiveNotice =
   | 'unconfigured'
   | 'unreachable'
   | 'session-lost'
   | 'degraded'
-  | 'outside-zone';
+  | 'outside-zone'
+  | 'no-network';
 
 /**
  * Por qué la UI tiene que pedir una zona. Cada causa tiene su texto: un "no hay

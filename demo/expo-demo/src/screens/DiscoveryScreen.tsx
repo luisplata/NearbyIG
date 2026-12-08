@@ -42,7 +42,18 @@ export function DiscoveryScreen() {
   const [listAtTop, setListAtTop] = useState(true);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoFailed, setPhotoFailed] = useState(false);
-  const profiles = useMemo(() => visibleProfiles(state), [state]);
+  /**
+   * Presencia viva: la decide el provider (live + sesión + red). Sin ella el
+   * flag `online` del catálogo está congelado y el filtro "sólo en línea" no se
+   * aplica: filtrar por una presencia que no estamos viendo mentiría. `showOnline`
+   * **tiene que estar en las deps**: si cambia y el memo no se recalcula, el punto
+   * verde (y la lista filtrada) quedan mintiendo hasta el próximo dispatch.
+   */
+  const showOnline = live.showOnline;
+  const profiles = useMemo(
+    () => visibleProfiles(state, { ignoreOnline: !showOnline }),
+    [state, showOnline],
+  );
   const liveMode = state.source === 'live' && live.enabled && live.state.session !== null;
   /**
    * Geografía del basemap: el punto del GPS manda (vive sólo en memoria), y sin
@@ -274,6 +285,7 @@ export function DiscoveryScreen() {
                   chatFor={chatFor}
                   onOpenChat={onOpenChat}
                   onScrollTopChange={setListAtTop}
+                  showOnline={showOnline}
                 />
               ) : (
                 <>

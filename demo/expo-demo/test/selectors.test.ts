@@ -121,6 +121,16 @@ describe('visibleProfiles', () => {
     expect(ids(state({ blocked: ['p01'] }))[0]).toBe('p02');
     expect(ids(state({ gender: 'nonbinary', radiusM: 500 }))).toEqual([]);
   });
+
+  it('`ignoreOnline` omite "sólo en línea" sin tocar la elección del usuario', () => {
+    const online = state({ onlineOnly: true });
+    expect(visibleProfiles(online)).toHaveLength(7);
+    expect(visibleProfiles(online, { ignoreOnline: true })).toHaveLength(10);
+    // La elección persiste: el flag del reducer no se muta.
+    expect(online.filters.onlineOnly).toBe(true);
+    // Sin el filtro activo la opción no cambia nada.
+    expect(visibleProfiles(state(), { ignoreOnline: true })).toHaveLength(10);
+  });
 });
 
 describe('guards de ping y chat', () => {

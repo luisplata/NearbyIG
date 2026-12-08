@@ -149,7 +149,7 @@ export function ProfileScreen() {
           {profile.nickname}
         </Text>
         {profile.verified ? <VerifiedBadge size={18} /> : null}
-        {profile.online ? <OnlineDot size={10} /> : null}
+        {live.showOnline ? <OnlineDot size={10} /> : null}
       </View>
 
       <Text style={[text.body, styles.centerText, { color: colors.muted }]}>

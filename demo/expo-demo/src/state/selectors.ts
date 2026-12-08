@@ -19,12 +19,27 @@ export function profileById(
   return catalog.find((profile) => profile.id === id) ?? null;
 }
 
+/** Opciones del filtrado. `ignoreOnline` para cuando no hay presencia viva. */
+export type VisibleProfileOptions = {
+  /**
+   * Ignora `filters.onlineOnly`. Fuera de live o sin conexión el flag `online`
+   * del dataset está congelado: no puede decidir quién está conectado ahora.
+   * No se toca la elección del usuario (el reducer no se muta); sólo se omite
+   * al calcular la foto.
+   */
+  ignoreOnline?: boolean;
+};
+
 /**
  * Perfiles visibles: sin bloqueados, dentro del radio, con los filtros activos
  * y ordenados por distancia ascendente (empatan por `id`). El catálogo live ya
  * viene sin población sintética: acá no hay nada que recortar por origen.
  */
-export function visibleProfiles(state: DemoState): UiProfile[] {
+export function visibleProfiles(
+  state: DemoState,
+  options: VisibleProfileOptions = {},
+): UiProfile[] {
+  const ignoreOnline = options.ignoreOnline === true;
   // Sin filtro explícito de intención se muestran los 10 perfiles del dataset
   // (CONTRACT.md §9, punto 2). La intención propia actúa como filtro por defecto
   // sólo cuando el usuario la elige (SET_SELF_INTENTION).
@@ -47,7 +62,7 @@ export function visibleProfiles(state: DemoState): UiProfile[] {
     if (state.filters.verifiedOnly && !profile.verified) {
       continue;
     }
-    if (state.filters.onlineOnly && !profile.online) {
+    if (!ignoreOnline && state.filters.onlineOnly && !profile.online) {
       continue;
     }
     result.push(profile);

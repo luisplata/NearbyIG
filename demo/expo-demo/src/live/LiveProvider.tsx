@@ -46,6 +46,8 @@ import { toMatchRows, type MatchRow } from './chat';
 import { toNotificationRows, type NotificationRow } from './notifications';
 import { pendingCount, toPingRows } from './pings';
 import type { PingRow } from './pings';
+import { showOnline as computeShowOnline } from './status';
+import { useConnectivity } from './useConnectivity';
 import {
   emptyLiveState,
   type LiveChatState,
@@ -76,6 +78,15 @@ export type LiveBinding = {
   state: LiveState;
   /** Hay una sesión abierta (viva o degradada a polling). */
   enabled: boolean;
+  /** Sin conexión del device. Es estado de red, no de sesión: no toca `state`. */
+  offline: boolean;
+  /**
+   * ¿Se puede afirmar presencia viva? `source==='live'` + sesión viva + device
+   * online. Con `false` la UI oculta el punto verde, el token "en línea", el
+   * filtro "sólo en línea" queda deshabilitado y los contadores no hablan de
+   * presencia.
+   */
+  showOnline: boolean;
   /** `true` si el build tiene Google Client ID: la UI muestra el login. */
   authRequired: boolean;
   /** Client ID público de Google (web), o cadena vacía si no está configurado. */
@@ -257,6 +268,14 @@ export function LiveProvider({
   const live = useSyncExternalStore(controller.subscribe, controller.getState, controller.getState);
   const { state } = useDemo();
   const filters = state.filters;
+
+  /**
+   * La red se lee una vez acá: `offline` sale del store de conectividad y
+   * `showOnline` se deriva con la misma regla para toda la UI. Una sola
+   * definición de la verdad; las pantallas no la recalculan.
+   */
+  const offline = !useConnectivity();
+  const showOnline = computeShowOnline(state.source, live, offline);
 
   /**
    * **Default: live cuando el build tiene API.** El dataset del build no es una
@@ -449,6 +468,8 @@ export function LiveProvider({
         settings,
         state: live,
         enabled,
+        offline,
+        showOnline,
         enable,
         authRequired,
         googleClientId,

@@ -31,6 +31,7 @@ export function ProfileCard({
   onReport,
   chat,
   onOpenChat,
+  showOnline = true,
 }: {
   profile: UiProfile;
   renderState: AvatarRenderState;
@@ -41,14 +42,21 @@ export function ProfileCard({
   /** Hay match con este perfil; `unread` es lo que falta leer del otro lado. */
   chat?: { unread: number } | null;
   onOpenChat?: () => void;
+  /**
+   * ¿Se puede mostrar "en línea"? El provider lo apaga fuera de live y sin red.
+   * Default `true` para que la tarjeta siga siendo tonta y los llamadores que no
+   * saben de presencia (tests, previews) no cambien.
+   */
+  showOnline?: boolean;
 }) {
+  const online = showOnline && profile.online;
   const label = [
     fmt('a11y.profileDot', {
       name: profile.nickname,
       distance: formatDistance(profile.distanceM),
     }),
     ...(profile.verified ? [fmt('a11y.verified')] : []),
-    ...(profile.online ? [fmt('a11y.online')] : []),
+    ...(online ? [fmt('a11y.online')] : []),
   ].join('. ');
 
   return (
@@ -67,7 +75,7 @@ export function ProfileCard({
                 {profile.nickname}
               </Text>
               {profile.verified ? <VerifiedBadge /> : null}
-              {profile.online ? <View style={styles.dotGap}><OnlineDot /></View> : null}
+              {online ? <View style={styles.dotGap}><OnlineDot /></View> : null}
               <Text style={styles.distance}>{formatDistance(profile.distanceM)}</Text>
             </View>
             <Text numberOfLines={1} style={styles.status}>
