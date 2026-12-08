@@ -30,22 +30,38 @@ export function isReservedMapView(view: DemoView): boolean {
  * usuario puede arreglar. `filtered` viaja explícito para que la pantalla no
  * repita la regla de qué cuenta como filtro.
  *
+ * **Tres vacíos, no dos.** Sin conexión, el vacío de la lista no es un problema
+ * de filtros ni de densidad: es que no podemos ver a nadie. Por eso `offline`
+ * gana sobre `emptyList` y `emptyDensity` cuando hay 0 perfiles, y el radar
+ * sigue ganando sobre todo: taparlo con un cartel convierte la vista en un error
+ * aunque no haya red. Con perfiles visibles la lista se muestra igual (son
+ * perfiles de referencia, no presencia viva).
+ *
  * Función pura a propósito: la demo no monta componentes en tests (no hay
  * renderer en el proyecto), así que la regla que se puede romper se testea acá y
  * la pantalla sólo la dibuja.
  */
-export type DiscoveryLayout = 'radarMap' | 'list' | 'emptyList' | 'emptyDensity';
+export type DiscoveryLayout =
+  | 'radarMap'
+  | 'list'
+  | 'emptyList'
+  | 'emptyDensity'
+  | 'emptyOffline';
 
 export function discoveryLayout(
   view: DemoView,
   profileCount: number,
   filtered: boolean,
+  offline = false,
 ): DiscoveryLayout {
   if (bodyFor(view) === 'radarMap') {
     return 'radarMap';
   }
   if (profileCount > 0) {
     return 'list';
+  }
+  if (offline) {
+    return 'emptyOffline';
   }
   return filtered ? 'emptyList' : 'emptyDensity';
 }

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { copy } from '../src/generated/copy';
+import { liveCopy } from '../src/live/liveCopy';
+import { discoveryCopy } from '../src/screens/discoveryCopy';
 
 describe('copy de marca y slogan', () => {
   it('la marca visible es NearBy con slogan Proximity Social Network', () => {
@@ -62,6 +64,24 @@ describe('copy del basemap real', () => {
   it('ninguna clave de red promete cero pedidos externos', () => {
     for (const [key, value] of Object.entries(copy)) {
       expect(value, key).not.toMatch(/cero requests? externos?|sin red(?! de datos)/i);
+    }
+  });
+});
+
+describe('léxico de red en los módulos de copy', () => {
+  it('los módulos tampoco dicen "sin red" (es "sin conexión")', () => {
+    const modules = [
+      ['liveCopy', liveCopy.es, liveCopy.en],
+      ['discoveryCopy', discoveryCopy.es, discoveryCopy.en],
+    ] as const;
+
+    for (const [source, es, en] of modules) {
+      for (const [key, value] of Object.entries(es)) {
+        expect(value, `${source}.es.${key}`).not.toMatch(/sin red(?! de datos)/i);
+      }
+      for (const [key, value] of Object.entries(en)) {
+        expect(value, `${source}.en.${key}`).not.toMatch(/no network/i);
+      }
     }
   });
 });
