@@ -19,6 +19,8 @@ import { ToastHost } from './components/ToastHost';
 import { VisibilitySwitch } from './components/VisibilitySwitch';
 import { ZoneSheet } from './components/ZoneSheet';
 import { fmt } from './generated/copy';
+import { I18nProvider, useI18nReady } from './i18n/I18nProvider';
+import { useLocale } from './i18n/useLocale';
 import { chatText } from './live/chatCopy';
 import { LiveProvider, useLive } from './live/LiveProvider';
 import { prefsCopy } from './live/prefsCopy';
@@ -52,9 +54,12 @@ import { colors, fontFamily, fontSize, space, text } from './theme/theme';
 
 /**
  * Raíz de la demo Expo. Carga Inter local con `expo-font` (sin CDN) y no
- * renderiza hasta tener la fuente: evita FOUT y diferencias de captura (E-6).
- * El idioma del documento (`lang="es"`) sale del build, no de un override en
- * runtime: `web.lang` + `public/index.html` (E-5 / F-13).
+ * renderiza hasta tener la fuente (evita FOUT) **y** el idioma hidratado
+ * (`I18nProvider`): pintar ES y corregir a EN sería un parpadeo.
+ *
+ * El `lang` del documento lo sincroniza el provider con el locale activo. El
+ * HTML exportado sigue saliendo con `es` (`web.lang` + `public/index.html`,
+ * E-5 / F-13) porque no corre JS.
  */
 export default function App() {
   const [fontsLoaded] = useFonts({
@@ -62,13 +67,6 @@ export default function App() {
     'Inter-SemiBold': require('../assets/fonts/Inter-SemiBold.ttf'),
   });
   const store = useMemo(() => createDemoStore(), []);
-
-  useEffect(() => {
-    // El template de Expo Web sale con `lang="en"`; la demo es es-AR (a11y).
-    if (Platform.OS === 'web' && typeof document !== 'undefined') {
-      document.documentElement.lang = 'es';
-    }
-  }, []);
 
   /**
    * Desbloqueo de audio: el navegador sólo deja sonar después de un gesto. El
@@ -89,14 +87,29 @@ export default function App() {
         `StatusBar` por pantalla sería tres copias que se pisan al abrir un sheet.
       */}
       <StatusBar style="light" />
-      <DemoStoreProvider store={store}>
-        <PreferencesProvider>
-          <LiveProvider store={store}>
-            <DemoShell />
-          </LiveProvider>
-        </PreferencesProvider>
-      </DemoStoreProvider>
+      <I18nProvider>
+        <AppContent store={store} />
+      </I18nProvider>
     </SafeAreaProvider>
+  );
+}
+
+/**
+ * Gate de hidratación: no monta la app hasta que el idioma resolvió. El
+ * `LiveProvider` también espera, así no dispara requests con el locale viejo.
+ */
+function AppContent({ store }: { store: ReturnType<typeof createDemoStore> }) {
+  const ready = useI18nReady();
+  if (!ready) return null;
+
+  return (
+    <DemoStoreProvider store={store}>
+      <PreferencesProvider>
+        <LiveProvider store={store}>
+          <DemoShell />
+        </LiveProvider>
+      </PreferencesProvider>
+    </DemoStoreProvider>
   );
 }
 
@@ -106,6 +119,9 @@ export default function App() {
  * match y toasts. Cero router.
  */
 function DemoShell() {
+  // El locale se consume en la raíz de las pantallas: el re-render baja por
+  // composición y conserva el estado de cada pantalla (no hay React.memo).
+  useLocale();
   const { state, dispatch } = useDemo();
   const live = useLive();
   const [simOpen, setSimOpen] = useState(false);
