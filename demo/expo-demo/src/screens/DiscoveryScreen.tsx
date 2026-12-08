@@ -24,6 +24,7 @@ import { ProfileList } from '../components/ProfileList';
 import { PullToRefresh } from '../components/PullToRefresh';
 import { RadarCaption, RadarMapView } from '../components/RadarMapView';
 import { RadiusControl } from '../components/RadiusControl';
+import { TypicalActivity } from '../components/TypicalActivity';
 import type { NavItem } from '../navigation/navItems';
 
 import { discoveryLayout } from './discoveryBody';
@@ -181,7 +182,11 @@ export function DiscoveryScreen() {
       />
     );
 
-  const body = discoveryLayout(state.view, profiles.length, filtered);
+  /**
+   * El cuarto parámetro es la red del device (`live.offline`), no `!showOnline`:
+   * `showOnline` también es false en dataset, donde no hay red que culpar.
+   */
+  const body = discoveryLayout(state.view, profiles.length, filtered, live.offline);
 
   /**
    * El gesto y el botón del header comparten este camino: un solo "actualizar".
@@ -297,7 +302,20 @@ export function DiscoveryScreen() {
                       onAction={() => dispatch({ type: 'CLEAR_FILTERS' })}
                     />
                   ) : (
-                    <EmptyState message={discoveryText('emptyDensity')} />
+                    <>
+                      {/*
+                        Densidad y offline no tienen CTA: el vacío no depende del
+                        usuario. Debajo va la actividad típica, rotulada como
+                        referencia y no como presencia. En `emptyList` no va: ahí
+                        el problema son los filtros y el CTA es limpiarlos.
+                      */}
+                      <EmptyState
+                        message={discoveryText(
+                          body === 'emptyOffline' ? 'emptyOffline' : 'emptyDensity',
+                        )}
+                      />
+                      <TypicalActivity zoneKey={live.state.zoneKey} />
+                    </>
                   )}
                 </>
               )}
