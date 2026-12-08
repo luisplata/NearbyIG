@@ -42,6 +42,11 @@ export const liveCopy = defineCopy({
     noticeSessionLost:
       'La sesión se cerró (la tomó otra pestaña). Seguimos con el dataset local.',
     noticeDegraded: 'Se cortó el stream: seguimos actualizando por polling.',
+    // Sin conexión del device, distinto de "no se pudo abrir la sesión" (API
+    // caída con red arriba). Nunca "sin red".
+    noticeNoNetwork: 'Sin conexión: no podemos ver quién está en línea ahora.',
+    onlineOnlyOfflineHint:
+      'Sin conexión sólo hay perfiles de referencia: este filtro vuelve al reconectar.',
     gps: 'GPS',
     demoZone: 'zona demo',
     demoZoneIn: 'zona demo ({zone})',
@@ -161,6 +166,9 @@ export const liveCopy = defineCopy({
     noticeUnreachable: 'Could not open the live session. Continuing with the local dataset.',
     noticeSessionLost: 'The session closed (another tab took it). Continuing with the local dataset.',
     noticeDegraded: 'The stream dropped: we are still refreshing via polling.',
+    noticeNoNetwork: 'No connection: we cannot see who is online right now.',
+    onlineOnlyOfflineHint:
+      'Offline you only see reference profiles: this filter returns when you reconnect.',
     gps: 'GPS',
     demoZone: 'demo zone',
     demoZoneIn: 'demo zone ({zone})',

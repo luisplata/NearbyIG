@@ -25,6 +25,7 @@ export function ProfileList({
   onOpenChat,
   onScrollTopChange,
   own,
+  showOnline,
 }: {
   state: DemoState;
   profiles: UiProfile[];
@@ -41,6 +42,8 @@ export function ProfileList({
   onScrollTopChange?: (atTop: boolean) => void;
   /** Tu tarjeta: primera fila del scroll. No cuenta en el total ni se filtra. */
   own?: ReactNode;
+  /** Presencia viva (`live.showOnline`). Se delega tal cual a cada tarjeta. */
+  showOnline?: boolean;
 }) {
   return (
     <ScrollView
@@ -64,6 +67,7 @@ export function ProfileList({
           onReport={onReport === undefined ? undefined : () => onReport(profile)}
           chat={chatFor === undefined ? undefined : chatFor(profile)}
           onOpenChat={onOpenChat === undefined ? undefined : () => onOpenChat(profile)}
+          showOnline={showOnline}
         />
       ))}
     </ScrollView>

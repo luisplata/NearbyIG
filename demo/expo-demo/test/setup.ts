@@ -1,6 +1,7 @@
 import { beforeEach } from 'vitest';
 
 import { setLocale } from '../src/i18n/locale';
+import { resetConnectivityForTests } from '../src/live/connectivity';
 
 /**
  * Pin de locale para la suite.
@@ -17,4 +18,7 @@ setLocale('es');
 
 beforeEach(() => {
   setLocale('es');
+  // El store de conectividad es un singleton de módulo: un test que fuerza
+  // `setNetworkOnline(false)` contaminaría el siguiente. Se resetea entre tests.
+  resetConnectivityForTests();
 });

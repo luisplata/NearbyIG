@@ -8,6 +8,8 @@ import {
   liveStatusText,
   liveSessionText,
   liveTransportText,
+  resolveNotice,
+  showOnline,
   zoneCauseText,
 } from '../src/live/status';
 
@@ -95,5 +97,69 @@ describe('estado de la barra', () => {
     expect(liveTransportText(live)).toBe('stream');
     expect(liveSessionText(live)).toContain('región mx');
     expect(liveSessionText(live)).toContain('slot 5');
+  });
+});
+
+/**
+ * Conectividad honesta: "sin conexión" es del device, `unreachable` es del
+ * server. La precedencia es literal (no un ranking) porque cada aviso pide una
+ * acción distinta.
+ */
+describe('aviso efectivo (offline del device)', () => {
+  it('sin aviso previo, sin conexión gana', () => {
+    expect(resolveNotice(null, true)).toBe('no-network');
+    expect(resolveNotice(null, false)).toBeNull();
+  });
+
+  it('sesión perdida sobrevive a la reconexión: gana siempre', () => {
+    expect(resolveNotice('session-lost', true)).toBe('session-lost');
+    expect(resolveNotice('session-lost', false)).toBe('session-lost');
+  });
+
+  it('offline tapa los avisos del server, que dependen de la red', () => {
+    expect(resolveNotice('unreachable', true)).toBe('no-network');
+    expect(resolveNotice('degraded', true)).toBe('no-network');
+  });
+
+  it('con red arriba, API caída sigue siendo `unreachable`, nunca `no-network`', () => {
+    expect(resolveNotice('unreachable', false)).toBe('unreachable');
+    expect(resolveNotice('degraded', false)).toBe('degraded');
+  });
+
+  it('`unconfigured` y `outside-zone` no son problemas de red y no compiten', () => {
+    expect(resolveNotice('unconfigured', true)).toBe('unconfigured');
+    expect(resolveNotice('outside-zone', true)).toBe('outside-zone');
+  });
+
+  it('el copy del aviso dice "sin conexión" y nunca "sin red"', () => {
+    expect(liveNoticeText('no-network')).toContain('Sin conexión');
+    expect(liveNoticeText('no-network') ?? '').not.toMatch(/sin red/i);
+  });
+});
+
+describe('showOnline: presencia viva', () => {
+  it('sólo con catálogo live, sesión viva y device online', () => {
+    expect(showOnline('live', state({ status: 'live' }), false)).toBe(true);
+    expect(showOnline('live', state({ status: 'polling' }), false)).toBe(true);
+  });
+
+  it('sin conexión, fuera de live o sin sesión abierta es false', () => {
+    expect(showOnline('live', state({ status: 'live' }), true)).toBe(false);
+    expect(showOnline('dataset', state({ status: 'live' }), false)).toBe(false);
+    expect(showOnline('live', state({ status: 'connecting' }), false)).toBe(false);
+    expect(showOnline('live', state({ status: 'idle' }), false)).toBe(false);
+    expect(showOnline('live', state({ status: 'offline' }), false)).toBe(false);
+  });
+});
+
+describe('barra sin conexión', () => {
+  it('sin red el estado dice "sin conexión" aunque la sesión siga viva', () => {
+    expect(liveStatusText('live', state({ status: 'live' }), true)).toBe('sin conexión');
+    expect(liveStatusText('dataset', emptyLiveState(), true)).toBe('sin conexión');
+  });
+
+  it('con red el estado sigue contando lo que pasa', () => {
+    expect(liveStatusText('live', state({ status: 'live' }), false)).toBe('en vivo');
+    expect(liveStatusText('dataset', emptyLiveState(), false)).toBe('dataset local');
   });
 });

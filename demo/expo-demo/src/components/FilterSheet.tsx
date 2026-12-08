@@ -2,6 +2,8 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { fmt } from '../generated/copy';
 import { fixtures } from '../generated/fixtures';
+import { liveText } from '../live/liveCopy';
+import { useLive } from '../live/LiveProvider';
 import { useDemo } from '../state/DemoProvider';
 import { colors, space, text } from '../theme/theme';
 
@@ -14,10 +16,18 @@ import { ToggleRow } from './ToggleRow';
 /**
  * Hoja de filtros: radio + intención + género + verificados + en línea.
  * Todo cambio se refleja de inmediato en radar, mapa y lista (F-3).
+ *
+ * **"Sólo en línea" sin presencia viva.** El filtro decide sobre
+ * `profile.online`, un flag que sólo el backend actualiza en vivo. Fuera de live
+ * o sin conexión ese flag es del dataset congelado: dejarlo accionable filtraría
+ * por una presencia que no estamos viendo. Queda deshabilitado, con el valor
+ * persistido a la vista y el aviso de cuándo vuelve.
  */
 export function FilterSheet() {
   const { state, dispatch } = useDemo();
+  const live = useLive();
   const selectedIntentions = state.filters.intentions ?? [];
+  const onlineDisabled = !live.showOnline;
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
@@ -57,7 +67,16 @@ export function FilterSheet() {
       <ToggleRow
         label={fmt('filters.onlineOnly')}
         value={state.filters.onlineOnly}
-        onChange={() => dispatch({ type: 'TOGGLE_ONLINE_ONLY' })}
+        disabled={onlineDisabled}
+        subtitle={onlineDisabled ? liveText('onlineOnlyOfflineHint') : undefined}
+        onChange={() => {
+          // El Switch ya está `disabled`, pero el guard deja la regla en el
+          // código: sin presencia viva no se despacha el toggle.
+          if (onlineDisabled) {
+            return;
+          }
+          dispatch({ type: 'TOGGLE_ONLINE_ONLY' });
+        }}
       />
 
       <View style={styles.clear}>

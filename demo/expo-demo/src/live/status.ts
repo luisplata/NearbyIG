@@ -21,9 +21,42 @@ export function liveNoticeText(notice: LiveNotice | null): string | null {
       return liveText('noticeSessionLost');
     case 'degraded':
       return liveText('noticeDegraded');
+    case 'no-network':
+      return liveText('noticeNoNetwork');
     case 'outside-zone':
       return liveText('geolocationOutside');
   }
+}
+
+/**
+ * Aviso efectivo cuando el device está sin conexión.
+ *
+ * Precedencia literal, no una tabla de rangos: `session-lost` gana porque obliga
+ * a re-autenticar y sobrevive a la reconexión; `no-network` es la causa raíz que
+ * el usuario arregla en el device; `unreachable` y `degraded` son del server y
+ * quedan tapados mientras no haya red. `unconfigured` y `outside-zone` no
+ * compiten: sin API no hay request, y fuera de zona el problema es ubicación.
+ */
+export function resolveNotice(notice: LiveNotice | null, offline: boolean): LiveNotice | null {
+  if (notice === 'session-lost') {
+    return 'session-lost';
+  }
+  if (offline && (notice === null || notice === 'unreachable' || notice === 'degraded')) {
+    return 'no-network';
+  }
+  return notice;
+}
+
+/**
+ * ¿Se puede afirmar presencia viva? Sólo con catálogo del backend, sesión viva
+ * (stream o polling) y device online. Fuera de live el dataset son flags
+ * congelados: pintar el punto verde ahí mentiría sobre quién está conectado.
+ */
+export function showOnline(source: DemoSource, live: LiveState, offline: boolean): boolean {
+  if (source !== 'live' || offline) {
+    return false;
+  }
+  return live.status === 'live' || live.status === 'polling';
 }
 
 /** Nombre corto de la zona demo (`CDMX`, `Bogotá`); la clave cruda si es nueva. */
@@ -70,8 +103,16 @@ export function zoneCauseText(cause: ZonePromptCause): string {
  * "sin conexión" si se cayó, sin importar que el catálogo todavía sea el del
  * build. "elegí una zona demo" es el estado propio de `needs-zone`: sin zona no
  * hay región con la que abrir sesión, y la barra no puede fingir que hay una.
+ *
+ * Sin conexión del device (`offline`) gana sobre todo lo demás: mientras no haya
+ * red, "conectando…", "en vivo" o "elegí una zona" prometen algo que no puede
+ * pasar. Es el mismo texto que usa la sesión caída porque la causa visible para
+ * el usuario es la misma.
  */
-export function liveStatusText(source: DemoSource, live: LiveState): string {
+export function liveStatusText(source: DemoSource, live: LiveState, offline = false): string {
+  if (offline) {
+    return liveText('statusOffline');
+  }
   if (live.status === 'needs-zone') {
     return liveText('statusNeedsZone');
   }
