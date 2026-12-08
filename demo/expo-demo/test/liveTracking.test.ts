@@ -26,6 +26,19 @@ const SESSION = {
   sourceType: 'human',
 };
 
+/**
+ * Cuenta real: sin slot demo. Es la que no puede caer a la zona demo (D14).
+ */
+const ACCOUNT = {
+  token: 'tok-acc',
+  expiresAt: '2026-11-13T12:00:00.000Z',
+  regionKey: 'mx',
+  profileId: 'acc-1',
+  demoSlot: null,
+  sourceType: 'human' as const,
+};
+
+
 const PROFILE = {
   profileId: 'mx-p01',
   regionKey: 'mx',
@@ -110,6 +123,9 @@ function makeServer() {
 
 /** Punto de partida: el centro de Cancún, dentro del polígono de la zona `mx`. */
 const A = { lat: 21.1619, lng: -86.8515 };
+
+/** Fuera de todo el catálogo (`zoneForPoint` → `null`). */
+const BUENOS_AIRES = { lat: -34.5889, lng: -58.4306 };
 
 /** `meters` al norte de la latitud base (un grado de latitud ≈ 111.195 m). */
 function north(meters: number): { lat: number; lng: number } {
@@ -455,3 +471,70 @@ describe('latido vs seguimiento', () => {
     expect(presenceBodies().at(-1)).toEqual({ point: B });
   });
 });
+
+/**
+ * **Cuenta real sin ubicación (D14).**
+ *
+ * Una cuenta no tiene slot demo: mandar `demoZoneKey` la rechaza el server
+ * (`LOCATION_REQUIRED`) y dos fallos seguidos hacen `degrade()` → logout. La
+ * salida correcta es quedarse sin presencia, dejar el gate de ubicación con la
+ * causa real y la sesión viva. El invitado sigue cayendo a la zona demo.
+ */
+describe('revocación de ubicación en cuenta real', () => {
+  it('permiso revocado: no manda demoZoneKey, no rompe la sesión y el gate dice denied', async () => {
+    vi.useFakeTimers();
+    const { controller, presenceBodies, geoCalls } = makeTrackingController({
+      geo: queue(ok(A), { status: 'denied' }),
+    });
+
+    expect(await controller.resume(ACCOUNT)).toBe(true);
+    await controller.requestLocation();
+    // La cuenta sí registra su punto: el GPS es su presencia legítima.
+    expect(presenceBodies()).toEqual([{ point: A }]);
+
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    // Ni una escritura más: el `PUT` con `demoZoneKey` no existe.
+    expect(presenceBodies()).toEqual([{ point: A }]);
+    expect(presenceBodies().some((body) => 'demoZoneKey' in body)).toBe(false);
+
+    const state = controller.getState();
+    expect(state.location).toBeNull();
+    expect(state.point).toBeNull();
+    expect(state.zonePrompt).toBe('denied');
+    expect(state.session).not.toBeNull();
+    expect(state.status).not.toBe('offline');
+
+    // Seguimiento apagado y latido sin presencia: ni lecturas ni PUTs fantasma.
+    expect(geoCalls()).toBe(2);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(geoCalls()).toBe(2);
+    expect(presenceBodies()).toEqual([{ point: A }]);
+  });
+
+  it('salir de la zona avisa outside-zone, no un permiso', async () => {
+    vi.useFakeTimers();
+    const { controller, presenceBodies, geoCalls } = makeTrackingController({
+      geo: queue(ok(A), ok(BUENOS_AIRES)),
+    });
+
+    expect(await controller.resume(ACCOUNT)).toBe(true);
+    await controller.requestLocation();
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    const state = controller.getState();
+    expect(state.location).toBeNull();
+    expect(state.point).toBeNull();
+    expect(state.zonePrompt).toBe('outside-zone');
+    expect(state.session).not.toBeNull();
+
+    // El punto fuera de zona no se manda y tampoco se inventa una zona demo.
+    expect(presenceBodies()).toEqual([{ point: A }]);
+    expect(presenceBodies().some((body) => 'demoZoneKey' in body)).toBe(false);
+
+    expect(geoCalls()).toBe(2);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(geoCalls()).toBe(2);
+  });
+});
+

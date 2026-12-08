@@ -27,7 +27,7 @@ import { RadiusControl } from '../components/RadiusControl';
 import { TypicalActivity } from '../components/TypicalActivity';
 import type { NavItem } from '../navigation/navItems';
 
-import { discoveryLayout } from './discoveryBody';
+import { discoveryLayout, showsTypicalActivity } from './discoveryBody';
 import { ownCardFor } from './ownCard';
 import { discoveryText } from './discoveryCopy';
 
@@ -314,7 +314,9 @@ export function DiscoveryScreen() {
                           body === 'emptyOffline' ? 'emptyOffline' : 'emptyDensity',
                         )}
                       />
-                      <TypicalActivity zoneKey={live.state.zoneKey} />
+                      {showsTypicalActivity(body) ? (
+                        <TypicalActivity zoneKey={live.state.zoneKey} />
+                      ) : null}
                     </>
                   )}
                 </>
