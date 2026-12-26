@@ -234,7 +234,7 @@ async function checkAgainstDb(client, seed) {
   }
 
   const dbProfiles = await client.query(
-    `SELECT region_key, profile_id, demo_slot, source_type, nickname, initials, intention, gender,
+    `SELECT region_key, profile_id, demo_slot, source_type, nickname, initials, intention, seeks, offers, gender,
             verified, online, distance_m, bearing_deg, photo_id, instagram_handle, status_key, bio_key
        FROM profiles`,
   );

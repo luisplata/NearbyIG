@@ -84,7 +84,8 @@ describe('GET /me', () => {
     const row = catalog.body.profiles.find((profile) => profile.profileId === first.profileId);
     assert.ok(row !== undefined, 'el perfil de la sesión está en el catálogo');
     for (const field of ['nickname', 'initials', 'intention', 'seeks', 'offers', 'gender', 'photoId', 'instagramHandle', 'statusKey']) {
-      assert.equal(response.body[field], row[field], `${field} viene del catálogo`);
+      // `seeks`/`offers` son arrays: deepEqual compara valor; strictEqual sería por referencia.
+      assert.deepEqual(response.body[field], row[field], `${field} viene del catálogo`);
     }
 
     assert.equal('distanceM' in response.body, false, 'no hay distancia a sí mismo');
