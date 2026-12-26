@@ -11,10 +11,15 @@
  * ajena.
  */
 import { execFile } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { promisify } from 'node:util';
+import jwt from 'jsonwebtoken';
 import pg from 'pg';
 
 const execFileAsync = promisify(execFile);
+
+/** Mismo default que `compose.yml` y `config/env.ts`; el stack de tests lo comparte. */
+const TEST_JWT_SECRET = process.env.JWT_SECRET ?? 'dev-only-insecure-jwt-secret-change-me';
 
 export const API_BASE_URL = process.env.API_BASE_URL ?? 'http://localhost:3000';
 export const DATABASE_URL =
@@ -803,6 +808,101 @@ export async function presenceGeometryColumn() {
   });
 }
 
+
+/**
+ * Inserta una cuenta real completa (account + profile `acc-*` + sesión) y
+ * devuelve un JWT HS256 válido contra la API.
+ *
+ * Los tres INSERT van en una transacción: una cuenta a medio crear dejaría un
+ * perfil `acc-*` visible o una sesión huérfana. `onboarding_pending=false` por
+ * defecto para que el perfil sea descubrible. El JWT replica los claims de
+ * `backend/src/auth/jwt.ts:43-61`; `demo_slot` NULL y `source_type 'human'`.
+ */
+export async function insertAccountSession({ regionKey = 'mx', onboardingPending = false } = {}) {
+  const client = new pg.Client({ connectionString: DATABASE_URL });
+  await client.connect();
+  try {
+    await client.query('BEGIN');
+    const sub = `test-${randomUUID()}`;
+    const account = await client.query(
+      `INSERT INTO accounts (google_sub, email, email_verified, name)
+       VALUES ($1, $2, true, 'Cuenta Test')
+       RETURNING account_id`,
+      [sub, `${sub}@example.com`],
+    );
+    const accountId = account.rows[0].account_id;
+
+    const profileId = `acc-${randomUUID().replace(/-/g, '').slice(0, 16)}`;
+    await client.query(
+      `INSERT INTO profiles (
+         region_key, profile_id, demo_slot, source_type, nickname, initials, intention,
+         seeks, offers, gender, verified, online, distance_m, bearing_deg,
+         photo_id, instagram_handle, status_key, bio_key, photo_url, account_id, onboarding_pending
+       )
+       VALUES ($1, $2, NULL, 'human', 'Cuenta Test', 'CT', 'networking',
+               ARRAY['coffee'], ARRAY['design'], 'nonbinary', false, false, 1000, 0,
+               'ph01', 'nearby.user', 'status.p02', 'bio.p02', NULL, $3, $4)`,
+      [regionKey, profileId, accountId, onboardingPending],
+    );
+
+    const tokenId = randomUUID();
+    const session = await client.query(
+      `INSERT INTO sessions (
+         region_key, profile_id, demo_slot, source_type, token_id, expires_at, account_id
+       )
+       VALUES ($1, $2, NULL, 'human', $3, now() + interval '2 hours', $4)
+       RETURNING session_id`,
+      [regionKey, profileId, tokenId, accountId],
+    );
+    const sessionId = session.rows[0].session_id;
+
+    const token = jwt.sign(
+      {
+        sid: sessionId,
+        regionKey,
+        profileId,
+        demoSlot: null,
+        sourceType: 'human',
+      },
+      TEST_JWT_SECRET,
+      {
+        algorithm: 'HS256',
+        expiresIn: 7200,
+        issuer: 'nearbyig-api',
+        audience: 'nearbyig-demo',
+        jwtid: tokenId,
+      },
+    );
+
+    await client.query('COMMIT');
+    return { token, sessionId, profileId, accountId, regionKey };
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => undefined);
+    throw error;
+  } finally {
+    await client.end();
+  }
+}
+
+/**
+ * Borra la cuenta creada por `insertAccountSession`: sesiones (la presencia cae
+ * por cascade), perfil y cuenta. `deleteSessionsCreatedSince` no alcanza porque
+ * dejaría el perfil `acc-*` visible en discovery.
+ */
+export async function deleteAccountSession({ accountId }) {
+  await withDb(async (client) => {
+    await client.query('BEGIN');
+    try {
+      await client.query('DELETE FROM sessions WHERE account_id = $1', [accountId]);
+      await client.query('DELETE FROM profiles WHERE account_id = $1', [accountId]);
+      await client.query('DELETE FROM accounts WHERE account_id = $1', [accountId]);
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    }
+  });
+}
 
 export async function snapshotSessionIds() {
   return withDb(async (client) => {

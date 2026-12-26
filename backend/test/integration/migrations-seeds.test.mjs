@@ -127,14 +127,15 @@ describe('migraciones y seeds', () => {
   });
 
   test('ST_Covers ubica cada ciudad en su zona y no en la otra', async () => {
+    // El polígono `cdmx` es Cancún (catálogo vigente): el punto es Cancún centro.
     const { rows } = await withDb((client) =>
       client.query(`
         SELECT
-          (SELECT ST_Covers(polygon, ST_SetSRID(ST_MakePoint(-99.1332, 19.4326), 4326))
+          (SELECT ST_Covers(polygon, ST_SetSRID(ST_MakePoint(-86.8515, 21.1619), 4326))
              FROM zones WHERE zone_key = 'cdmx') AS cdmx_covers_cdmx,
           (SELECT ST_Covers(polygon, ST_SetSRID(ST_MakePoint(-74.0721, 4.7110), 4326))
              FROM zones WHERE zone_key = 'bogota') AS bogota_covers_bogota,
-          (SELECT ST_Covers(polygon, ST_SetSRID(ST_MakePoint(-99.1332, 19.4326), 4326))
+          (SELECT ST_Covers(polygon, ST_SetSRID(ST_MakePoint(-86.8515, 21.1619), 4326))
              FROM zones WHERE zone_key = 'bogota') AS bogota_covers_cdmx,
           (SELECT ST_Covers(polygon, ST_SetSRID(ST_MakePoint(-74.0721, 4.7110), 4326))
              FROM zones WHERE zone_key = 'cdmx') AS cdmx_covers_bogota

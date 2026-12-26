@@ -100,9 +100,10 @@ function parseFlag(raw: unknown, name: string): boolean {
 /**
  * `GET /discovery` — quién está cerca de la sesión.
  *
- * **Qué se ve.** Los humanos de la región con presencia viva y zona derivada,
- * menos el propio perfil. No hay otra fuente de filas: una persona sola recibe
- * `results: []`, que es una respuesta válida del contrato, no un error.
+ * **Qué se ve.** Los humanos de la región con presencia viva (con zona derivada
+ * o, si el observador es una cuenta real, también sin zona), menos el propio
+ * perfil. No hay otra fuente de filas: una persona sola recibe `results: []`,
+ * que es una respuesta válida del contrato, no un error.
  *
  * **Exclusiones, todas de lectura.**
  *
@@ -110,7 +111,7 @@ function parseFlag(raw: unknown, name: string): boolean {
  * |---|---|
  * | el propio humano | `profile_id <> $2` |
  * | pausados / ghost | sin presencia viva **o** `visibility = 'ghost'` no hay fila visible |
- * | fuera de región | `zone_key IS NOT NULL` + `region_key` de la sesión |
+ * | fuera de región | `region_key` de la sesión + guard de zona (ver abajo) |
  * | bloqueados | `blocks` en cualquier dirección (v0.5) |
  *
  * **Geometría: el frame es el observador, no el ancla de zona.** `distanceM` y
@@ -176,10 +177,13 @@ export class DiscoveryService {
       `WITH observer AS (
          -- Presencia viva de la sesión: el punto privado o, si eligió zona demo,
          -- el ancla de esa zona (donde el cliente la dibuja). Sin presencia viva
-         -- no hay fila y el resto de la consulta no devuelve nada.
+         -- no hay fila y el resto de la consulta no devuelve nada. account_id
+         -- distingue observador cuenta real de demo/invitado (guard de abajo).
          SELECT coalesce(p.point, ST_PointOnSurface(z.polygon)) AS ref,
-                p.region_key
+                p.region_key,
+                obs.account_id
            FROM presence p
+           JOIN sessions obs ON obs.session_id = p.session_id
            LEFT JOIN zones z
              ON z.region_key = p.region_key AND z.zone_key = p.zone_key
           WHERE p.session_id = $1
@@ -191,9 +195,10 @@ export class DiscoveryService {
                 p.status_text, p.bio_text,
                 pos.point
            FROM profiles p
-           -- Presencia viva del perfil, en su región y con zona: sin zona la
-           -- presencia es un fallback (punto fuera de toda zona de la región) y
-           -- ese perfil no está "en la región" para nadie.
+           -- Presencia viva del perfil, en su región. Un observador cuenta real
+           -- ve también cuentas sin zona (fuera del catálogo, con punto); un
+           -- observador demo/invitado sigue exigiendo zona: sin zona la presencia
+           -- es un fallback demo y ese perfil no está "en la región" para él.
            JOIN LATERAL (
              SELECT coalesce(
                       pr.point,
@@ -216,7 +221,10 @@ export class DiscoveryService {
                  ON z.region_key = pr.region_key AND z.zone_key = pr.zone_key
               WHERE pr.region_key = p.region_key
                 AND s.profile_id = p.profile_id
-                AND pr.zone_key IS NOT NULL
+                AND (
+                  pr.zone_key IS NOT NULL
+                  OR EXISTS (SELECT 1 FROM observer o WHERE o.account_id IS NOT NULL)
+                )
                 AND pr.expires_at > now()
                 AND pr.visibility = 'visible'
                 AND s.revoked_at IS NULL

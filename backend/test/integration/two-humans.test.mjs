@@ -41,8 +41,9 @@ import {
  */
 
 const REGION = 'mx';
-const ANCHOR = { lat: 19.44, lng: -99.127297 };
-const NEAR = { lat: 19.435, lng: -99.12 };
+// Cancún (zona `cdmx` del catálogo vigente): ancla y un punto a ~945 m.
+const ANCHOR = { lat: 21.16, lng: -86.85 };
+const NEAR = { lat: 21.1556, lng: -86.8422 };
 const GEOMETRY = /"(?:lat|lng|lon|latitude|longitude|point|center|position)"/i;
 
 describe('dos humanos: de discovery a chat sin relleno', () => {

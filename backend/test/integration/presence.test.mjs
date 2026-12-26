@@ -3,8 +3,10 @@ import { after, before, describe, test } from 'node:test';
 import {
   assertStackUp,
   clearPresence,
+  deleteAccountSession,
   deleteSessionsCreatedSince,
   expirePresence,
+  insertAccountSession,
   listProfiles,
   logout,
   openSession,
@@ -13,6 +15,7 @@ import {
   presenceRow,
   presenceRowsIn,
   sessionIdOf,
+  sessionRow,
   snapshotSessionIds,
   storedPoint,
   updatePresence,
@@ -40,8 +43,11 @@ import {
 /** v0.5 suma `visibility`: es la única forma existente que cambia en S5. */
 const PRESENCE_FIELDS = ['fallbackRequired', 'online', 'profileId', 'regionKey', 'visibility', 'zoneKey'];
 
-/** CDMX y Bogotá centro: caen dentro de los polígonos de `catalog/zones.json`. */
-const CDMX = { lat: 19.432608, lng: -99.133209 };
+/**
+ * Cancún y Bogotá centro: caen dentro de los polígonos de `catalog/zones.json`
+ * (`cdmx` es el polígono de Cancún desde el re-anclaje del catálogo).
+ */
+const CANCUN = { lat: 21.1619, lng: -86.8515 };
 const BOGOTA = { lat: 4.711, lng: -74.0721 };
 /** Golfo de Guinea: no cae en ninguna zona del catálogo ni cerca. */
 const OCEAN = { lat: 0, lng: 0 };
@@ -100,9 +106,9 @@ describe('presence: PUT y DELETE /presence', () => {
   test('el body exige exactamente uno de point o demoZoneKey', async () => {
     const rejected = [
       [{}, 'sin punto ni zona'],
-      [{ point: CDMX, demoZoneKey: 'cdmx' }, 'las dos cosas'],
-      [{ point: CDMX, distanceM: 240 }, 'propiedad de más en el body'],
-      [{ point: { lat: CDMX.lat, lng: CDMX.lng, accuracy: 5 } }, 'propiedad de más en el punto'],
+      [{ point: CANCUN, demoZoneKey: 'cdmx' }, 'las dos cosas'],
+      [{ point: CANCUN, distanceM: 240 }, 'propiedad de más en el body'],
+      [{ point: { lat: CANCUN.lat, lng: CANCUN.lng, accuracy: 5 } }, 'propiedad de más en el punto'],
       [{ point: { lat: 91, lng: 0 } }, 'latitud fuera de rango'],
       [{ point: { lat: 0, lng: -181 } }, 'longitud fuera de rango'],
       [{ point: { lat: 19.43 } }, 'medio punto'],
@@ -120,10 +126,10 @@ describe('presence: PUT y DELETE /presence', () => {
     }
   });
 
-  test('un punto dentro de CDMX deriva mx/cdmx y sólo devuelve la proyección', async () => {
-    const response = await updatePresence(mx.token, { point: CDMX });
+  test('un punto dentro de Cancún (zona cdmx) deriva mx/cdmx y sólo devuelve la proyección', async () => {
+    const response = await updatePresence(mx.token, { point: CANCUN });
     assert.equal(response.status, 200, JSON.stringify(response.body));
-    assertOnlyProjection(response, 'CDMX');
+    assertOnlyProjection(response, 'Cancún');
 
     assert.equal(response.body.profileId, mx.profileId);
     assert.equal(response.body.regionKey, 'mx');
@@ -196,11 +202,11 @@ describe('presence: PUT y DELETE /presence', () => {
     assert.equal((await presenceRow(mxSessionId)).zone_key, 'cdmx', 'el 422 no tocó la presencia viva');
   });
 
-  test('un punto de otra región no muda la sesión ni duplica el estado', async () => {
-    assert.equal((await updatePresence(mx.token, { point: CDMX })).status, 200);
+  test('un punto de otra región no muda la sesión demo ni duplica el estado', async () => {
+    assert.equal((await updatePresence(mx.token, { point: CANCUN })).status, 200);
     assert.equal((await presenceRow(mxSessionId)).zone_key, 'cdmx');
 
-    // Sesión `mx` con un punto de Bogotá: fallback, no mudanza silenciosa.
+    // Sesión demo `mx` con un punto de Bogotá: fallback, no mudanza silenciosa.
     const response = await updatePresence(mx.token, { point: BOGOTA });
     assert.equal(response.status, 200, JSON.stringify(response.body));
     assert.equal(response.body.regionKey, 'mx');
@@ -293,7 +299,7 @@ describe('presence: PUT y DELETE /presence', () => {
     assert.equal(other.status, 201, JSON.stringify(other.body));
     const otherId = sessionIdOf(other.body.token);
 
-    assert.equal((await updatePresence(mx.token, { point: CDMX })).status, 200);
+    assert.equal((await updatePresence(mx.token, { point: CANCUN })).status, 200);
     assert.equal((await updatePresence(other.body.token, { point: OCEAN })).status, 200);
 
     const rows = await presenceRowsIn('mx');
@@ -310,5 +316,72 @@ describe('presence: PUT y DELETE /presence', () => {
   test('la columna de geometría es geometry(Point,4326)', async () => {
     const column = await presenceGeometryColumn();
     assert.deepEqual(column, { srid: 4326, type: 'POINT' });
+  });
+});
+
+/**
+ * Cuenta real (`account_id` no nulo): su GPS manda en cualquier punto del mundo.
+ * Fuera de todo polígono responde 200 con `zoneKey: null` y
+ * `fallbackRequired: false` (no hay selector demo), y un punto de la otra región
+ * muda perfil y sesión. `demoZoneKey` sigue siendo 403 LOCATION_REQUIRED.
+ */
+describe('presence: cuenta real', () => {
+  let acc;
+
+  before(async () => {
+    await assertStackUp();
+    acc = await insertAccountSession({ regionKey: 'mx' });
+    assert.equal(acc.regionKey, 'mx');
+  });
+
+  after(async () => {
+    await deleteAccountSession({ accountId: acc.accountId });
+  });
+
+  test('cuenta fuera de todo polígono: 200 con zoneKey null y fallbackRequired false', async () => {
+    const response = await updatePresence(acc.token, { point: OCEAN });
+    assert.equal(response.status, 200, JSON.stringify(response.body));
+    assertOnlyProjection(response, 'cuenta/océano');
+    assert.equal(response.body.profileId, acc.profileId);
+    assert.equal(response.body.regionKey, 'mx', 'la región es la de la sesión hasta que el punto caiga en otra');
+    assert.equal(response.body.zoneKey, null);
+    assert.equal(response.body.fallbackRequired, false, 'una cuenta real no tiene fallback demo');
+    assert.equal(response.body.online, true);
+
+    const row = await presenceRow(acc.sessionId);
+    assert.equal(row.region_key, 'mx');
+    assert.equal(row.zone_key, null, 'sin zona derivada');
+    assert.equal(row.has_point, true, 'el punto se guarda igual');
+    assert.equal(row.live, true);
+  });
+
+  test('cuenta dentro del polígono deriva zona sin fallback', async () => {
+    const response = await updatePresence(acc.token, { point: CANCUN });
+    assert.equal(response.status, 200, JSON.stringify(response.body));
+    assertOnlyProjection(response, 'cuenta/Cancún');
+    assert.equal(response.body.regionKey, 'mx');
+    assert.equal(response.body.zoneKey, 'cdmx');
+    assert.equal(response.body.fallbackRequired, false);
+  });
+
+  test('cuenta con punto de otra región muda perfil y sesión', async () => {
+    const response = await updatePresence(acc.token, { point: BOGOTA });
+    assert.equal(response.status, 200, JSON.stringify(response.body));
+    assertOnlyProjection(response, 'cuenta/Bogotá');
+    assert.equal(response.body.regionKey, 'co');
+    assert.equal(response.body.zoneKey, 'bogota');
+    assert.equal(response.body.fallbackRequired, false);
+
+    const presence = await presenceRow(acc.sessionId);
+    assert.equal(presence.region_key, 'co');
+    assert.equal(presence.zone_key, 'bogota');
+    const session = await sessionRow(acc.sessionId);
+    assert.equal(session.region_key, 'co');
+  });
+
+  test('cuenta con demoZoneKey sigue 403 LOCATION_REQUIRED', async () => {
+    const response = await updatePresence(acc.token, { demoZoneKey: 'cdmx' });
+    assert.equal(response.status, 403, JSON.stringify(response.body));
+    assert.equal(response.body.code, 'LOCATION_REQUIRED');
   });
 });
