@@ -179,10 +179,10 @@ test('PresenceState cierra y el fallback vive en el body, no en un Problem', () 
     [],
     'fallbackRequired true exige zoneKey null',
   );
-  assert.notDeepEqual(
+  assert.deepEqual(
     validate(state, { ...base, zoneKey: null, fallbackRequired: false }),
     [],
-    'sin fallback, la zona es obligatoria',
+    'cuenta fuera de catálogo: sin zona y sin fallback demo',
   );
 });
 

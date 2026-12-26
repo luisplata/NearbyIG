@@ -121,14 +121,21 @@ PresenceState:
     `regionKey` y `zoneKey` son lo que el server derivó del punto o de la
     `demoZoneKey`; el punto queda en el server y no se repite en ningún response.
 
-    `fallbackRequired` es el fallback del flujo, no un error: `true` cuando el
-    punto cayó fuera de todo polígono del catálogo y el server no pudo derivar
-    zona. En ese caso la presencia queda en la región de la sesión con
-    `zoneKey: null` y el cliente muestra el selector de zona demo. Por eso el
+    `fallbackRequired` es el fallback del flujo demo, no un error: `true` sólo
+    cuando la sesión es demo/invitado y el punto cayó fuera de todo polígono del
+    catálogo. En ese caso la presencia queda en la región de la sesión con
+    `zoneKey: null` y el cliente ofrece el selector de zona demo. Por eso el
     fallback viaja acá y **no** en el `Problem` de un 422: no falló el pedido,
     falló la derivación, y el cliente tiene una acción concreta que ofrecer.
 
-    Invariante: `zoneKey == null` si y sólo si `fallbackRequired == true`.
+    Una cuenta real fuera del catálogo también queda con `zoneKey: null` en su
+    región, pero recibe `fallbackRequired: false`: no tiene selector demo y su
+    presencia se descubre con el punto guardado. Por eso `zoneKey: null` ya no
+    implica `fallbackRequired: true`.
+
+    Invariantes: `fallbackRequired: true ⇒ zoneKey: null`; con
+    `fallbackRequired: false`, `zoneKey` puede ser una zona derivada o `null`
+    (cuenta fuera de catálogo).
 
     `visibility` es la vigente después del `PUT`: `ghost` deja la sesión online
     pero fuera del descubrimiento y del stream de los demás, sin apagar la
@@ -151,9 +158,10 @@ PresenceState:
         - 'null'
       pattern: '^[a-z][a-z0-9-]*$'
       description: |
-        Zona derivada, o `null` cuando `fallbackRequired` es `true`. Nunca es
-        `null` con un punto válido: si el punto cayó adentro de un polígono, hay
-        zona.
+        Zona derivada, o `null` cuando el punto no cae en ninguna zona del
+        catálogo. `null` es válido con `fallbackRequired: false` (cuenta real
+        fuera de catálogo) y con `fallbackRequired: true` (demo/invitado fuera de
+        zona).
       examples:
         - cdmx
     online:
@@ -170,8 +178,10 @@ PresenceState:
     fallbackRequired:
       type: boolean
       description: |
-        `true` = el punto no cae en ninguna zona del catálogo y el cliente tiene
-        que ofrecer el selector de zona. `false` = la zona se derivó.
+        `true` = sesión demo/invitado con el punto fuera de toda zona del
+        catálogo: `zoneKey: null` y el cliente ofrece el selector de zona demo.
+        `false` = la presencia tiene zona derivada o es una cuenta real fuera del
+        catálogo (`zoneKey: null`, sin selector).
   allOf:
     - if:
         required:
@@ -183,13 +193,3 @@ PresenceState:
         properties:
           zoneKey:
             type: 'null'
-    - if:
-        required:
-          - fallbackRequired
-        properties:
-          fallbackRequired:
-            const: false
-      then:
-        properties:
-          zoneKey:
-            type: string
