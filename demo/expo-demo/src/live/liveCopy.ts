@@ -64,7 +64,6 @@ export const liveCopy = defineCopy({
     locationRetry: 'Reintentar',
     locationSettings: 'Abrir ajustes',
     locationLogout: 'Cerrar sesión',
-    locationOutside: 'NearBy todavía no está disponible en tu zona.',
     locationUnsupported: 'Este dispositivo o navegador no entrega la ubicación.',
     locationInsecure: 'La app tiene que estar en HTTPS para pedir la ubicación.',
 
@@ -184,7 +183,6 @@ export const liveCopy = defineCopy({
     locationRetry: 'Retry',
     locationSettings: 'Open settings',
     locationLogout: 'Sign out',
-    locationOutside: 'NearBy is not available in your area yet.',
     locationUnsupported: 'This device or browser does not provide your location.',
     locationInsecure: 'The app must run on HTTPS to request your location.',
 

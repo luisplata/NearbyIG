@@ -4,6 +4,7 @@ import { resolveNotice, showOnline } from '../src/live/status';
 import { emptyLiveState, type LiveState, type LiveStatus } from '../src/live/types';
 import { discoveryLayout, showsTypicalActivity } from '../src/screens/discoveryBody';
 import { discoveryText } from '../src/screens/discoveryCopy';
+import { activityZoneFor } from '../src/screens/typicalActivity';
 
 /**
  * **Integración de los tres vacíos, sin renderer.**
@@ -17,21 +18,27 @@ import { discoveryText } from '../src/screens/discoveryCopy';
  * disfraza de densidad ausente, y los filtros no se disfrazan de falta de red**.
  */
 
-function liveAt(status: LiveStatus): LiveState {
+function liveAt(status: LiveStatus, presenceZoneKey: string | null = 'cdmx'): LiveState {
   const transport = status === 'live' ? 'sse' : status === 'polling' ? 'polling' : 'none';
-  return { ...emptyLiveState(), status, transport };
+  return { ...emptyLiveState(), status, transport, presenceZoneKey };
 }
 
 /** Una foto completa de lo que se pinta con 0 perfiles. */
-function zeroProfiles(options: { offline: boolean; filtered?: boolean; status?: LiveStatus }) {
-  const live = liveAt(options.status ?? 'live');
+function zeroProfiles(options: {
+  offline: boolean;
+  filtered?: boolean;
+  status?: LiveStatus;
+  presenceZoneKey?: string | null;
+}) {
+  const live = liveAt(options.status ?? 'live', options.presenceZoneKey);
   const filtered = options.filtered ?? false;
   const layout = discoveryLayout('list', 0, filtered, options.offline);
   return {
     showOnline: showOnline('live', live, options.offline),
     notice: resolveNotice(null, options.offline),
     layout,
-    activity: showsTypicalActivity(layout),
+    activity:
+      showsTypicalActivity(layout) && activityZoneFor(live.presenceZoneKey) !== null,
   };
 }
 
@@ -92,6 +99,24 @@ describe('con red y 0 perfiles', () => {
       layout: 'emptyList',
       activity: false,
     });
+  });
+
+  it('sin zona de presencia (null o desconocida) no hay actividad en ningún vacío', () => {
+    for (const offline of [true, false]) {
+      expect(zeroProfiles({ offline, presenceZoneKey: null }).activity, `null/${offline}`).toBe(
+        false,
+      );
+      expect(
+        zeroProfiles({ offline, presenceZoneKey: 'cancun' }).activity,
+        `cancun/${offline}`,
+      ).toBe(false);
+    }
+    // La zona real sí habilita el bloque, y el layout/rádares no cambian.
+    expect(zeroProfiles({ offline: false, presenceZoneKey: 'bogota' }).activity).toBe(true);
+    expect(zeroProfiles({ offline: false, presenceZoneKey: null }).layout).toBe('emptyDensity');
+    expect(zeroProfiles({ offline: true, presenceZoneKey: null }).layout).toBe('emptyOffline');
+    expect(discoveryLayout('radar', 0, false, true)).toBe('radarMap');
+    expect(showsTypicalActivity('radarMap')).toBe(false);
   });
 
   it('la densidad no promete gente que la demo no puede mostrar', () => {

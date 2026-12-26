@@ -703,6 +703,7 @@ describe('presencia con ubicación real', () => {
     await controller.requestLocation();
     expect(controller.getState().location).toBe('gps');
     expect(controller.getState().notice).toBeNull();
+    expect(controller.getState().presenceZoneKey).toBe('cdmx');
     expect(JSON.parse(String(presenceCalls().at(-1)?.body))).toEqual({
       point: { lat: 21.1619, lng: -86.8515 },
     });
@@ -745,14 +746,20 @@ describe('presencia con ubicación real', () => {
     expect(controller.getState().location).toBe('demo');
   });
 
-  it('una cuenta manda el punto fuera del polígono y el server decide', async () => {
-    // El polígono local es una copia del catálogo y puede quedar corto (zona
-    // hotelera sur, municipios del conurbano). Para una cuenta la autoridad es
-    // el server: el punto se manda igual, se guarda en `presence` y el
-    // `fallbackRequired` es el que explica el gate.
-    const server = makeServer({
+  const ACCOUNT_SESSION = {
+    token: 'tok-1',
+    expiresAt: '2026-11-13T12:00:00.000Z',
+    regionKey: 'mx',
+    profileId: 'acc-1',
+    demoSlot: null,
+    sourceType: 'human' as const,
+  };
+
+  const accountPresenceServer = (fallbackRequired: boolean) =>
+    makeServer({
       'PUT /api/presence': (_url, init) => {
-        const body = init.body === undefined ? {} : (JSON.parse(init.body) as Record<string, unknown>);
+        const body =
+          init.body === undefined ? {} : (JSON.parse(init.body) as Record<string, unknown>);
         return {
           status: 200,
           body: JSON.stringify({
@@ -760,28 +767,49 @@ describe('presencia con ubicación real', () => {
             regionKey: 'mx',
             zoneKey: null,
             online: true,
-            fallbackRequired: body['point'] !== undefined,
+            visibility: 'visible',
+            fallbackRequired: body['point'] !== undefined ? fallbackRequired : false,
           }),
         };
       },
     });
+
+  it('una cuenta manda el punto fuera del polígono y queda en GPS sin aviso', async () => {
+    // El polígono local es una copia del catálogo y puede quedar corto (zona
+    // hotelera sur, municipios del conurbano). Para una cuenta la autoridad es
+    // el server: el punto se manda igual, `{zoneKey:null}` es una respuesta
+    // válida y la cuenta sigue en GPS sin `outside-zone` ni aviso.
+    const server = accountPresenceServer(false);
     const { controller, presenceCalls } = makeGeoController(server, async () => GPS_BUENOS_AIRES);
-    const accountSession = {
-      token: 'tok-1',
-      expiresAt: '2026-11-13T12:00:00.000Z',
-      regionKey: 'mx',
-      profileId: 'acc-1',
-      demoSlot: null,
-      sourceType: 'human' as const,
-    };
-    await controller.resume(accountSession);
+    await controller.resume(ACCOUNT_SESSION);
 
     await controller.requestLocation();
     expect(JSON.parse(String(presenceCalls().at(-1)?.body))).toEqual({
       point: { lat: -34.5889, lng: -58.4306 },
     });
-    expect(controller.getState().zonePrompt).toBe('outside-zone');
-    expect(controller.getState().location).toBe('demo');
+    const state = controller.getState();
+    expect(state.location).toBe('gps');
+    expect(state.point).toEqual(GPS_BUENOS_AIRES.point);
+    expect(state.notice).toBeNull();
+    expect(state.zonePrompt).toBeNull();
+    expect(state.session?.profileId).toBe('acc-1');
+    expect(state.presenceZoneKey).toBeNull();
+  });
+
+  it('cuenta con server viejo (fallbackRequired:true) sigue en GPS y no muestra outside-zone', async () => {
+    const server = accountPresenceServer(true);
+    const { controller, presenceCalls } = makeGeoController(server, async () => GPS_BUENOS_AIRES);
+    await controller.resume(ACCOUNT_SESSION);
+
+    await controller.requestLocation();
+    expect(JSON.parse(String(presenceCalls().at(-1)?.body))).toEqual({
+      point: { lat: -34.5889, lng: -58.4306 },
+    });
+    const state = controller.getState();
+    expect(state.location).toBe('gps');
+    expect(state.point).toEqual(GPS_BUENOS_AIRES.point);
+    expect(state.notice).toBeNull();
+    expect(state.zonePrompt).toBeNull();
   });
 
   it('si el server responde fallbackRequired, se re-registra con la zona y avisa', async () => {

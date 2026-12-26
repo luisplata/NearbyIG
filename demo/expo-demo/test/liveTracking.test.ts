@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createLiveController } from '../src/live/controller';
 import { TRACK_OPTIONS, type GeoResult } from '../src/live/geolocation';
 import { distanceM, MOVED_MIN_M, movedEnough } from '../src/live/track';
+import { zoneForPoint } from '../src/live/zones';
 
 /**
  * Seguimiento de la posición propia, contra el controlador real con `fetch`
@@ -79,12 +80,18 @@ function makeServer() {
       if (body['visibility'] === 'ghost' || body['visibility'] === 'visible') {
         visibility = body['visibility'];
       }
+      // Contrato desacoplado: con `point` la zona es la derivada (o `null` si
+      // el punto cae fuera del catálogo), nunca una zona demo inventada.
+      const zoneKey =
+        body['point'] === undefined
+          ? 'cdmx'
+          : zoneForPoint(body['point'] as { lat: number; lng: number });
       return {
         status: 200,
         body: JSON.stringify({
           profileId: 'mx-p05',
           regionKey: 'mx',
-          zoneKey: 'cdmx',
+          zoneKey,
           online: true,
           visibility,
           fallbackRequired: false,
@@ -512,10 +519,12 @@ describe('revocación de ubicación en cuenta real', () => {
     expect(presenceBodies()).toEqual([{ point: A }]);
   });
 
-  it('salir de la zona avisa outside-zone, no un permiso', async () => {
+  it('salir de la zona sigue mandando el punto (cuenta)', async () => {
     vi.useFakeTimers();
     const { controller, presenceBodies, geoCalls } = makeTrackingController({
       geo: queue(ok(A), ok(BUENOS_AIRES)),
+      heartbeatMs: 8_000,
+      trackMs: 10_000,
     });
 
     expect(await controller.resume(ACCOUNT)).toBe(true);
@@ -523,18 +532,33 @@ describe('revocación de ubicación en cuenta real', () => {
     await vi.advanceTimersByTimeAsync(10_000);
 
     const state = controller.getState();
-    expect(state.location).toBeNull();
-    expect(state.point).toBeNull();
-    expect(state.zonePrompt).toBe('outside-zone');
+    expect(state.location).toBe('gps');
+    expect(state.point).toEqual(BUENOS_AIRES);
+    expect(state.zonePrompt).toBeNull();
+    expect(state.notice).toBeNull();
     expect(state.session).not.toBeNull();
+    // Fuera del catálogo no hay zona real de presencia: la actividad no cae a cdmx.
+    expect(state.presenceZoneKey).toBeNull();
 
-    // El punto fuera de zona no se manda y tampoco se inventa una zona demo.
-    expect(presenceBodies()).toEqual([{ point: A }]);
+    // Los dos PUT de la ventana (el del gesto y el del seguimiento) mandan punto;
+    // nunca se inventa una zona demo para una cuenta.
     expect(presenceBodies().some((body) => 'demoZoneKey' in body)).toBe(false);
+    expect(presenceBodies()).toContainEqual({ point: BUENOS_AIRES });
+    expect(presenceBodies().slice(0, 1)).toEqual([{ point: A }]);
+    expect(presenceBodies()).toHaveLength(3);
+    expect(geoCalls()).toBe(2);
 
-    expect(geoCalls()).toBe(2);
-    await vi.advanceTimersByTimeAsync(30_000);
-    expect(geoCalls()).toBe(2);
+    // 8 s después del PUT del seguimiento, el latido reenvía el último punto.
+    const beforeBeat = presenceBodies().length;
+    await vi.advanceTimersByTimeAsync(8_000);
+    expect(presenceBodies()).toHaveLength(beforeBeat + 1);
+    expect(presenceBodies().at(-1)).toEqual({ point: BUENOS_AIRES });
+
+    // El tick siguiente lee de nuevo, pero sin movimiento no hay PUT.
+    const beforeTick = presenceBodies().length;
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(presenceBodies()).toHaveLength(beforeTick);
+    expect(geoCalls()).toBe(3);
   });
 });
 

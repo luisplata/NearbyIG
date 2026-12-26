@@ -292,7 +292,7 @@ function DemoShell() {
   const session = live.state.session;
   const isAccount =
     session !== null && session.demoSlot === null && session.sourceType === 'human';
-  if (isAccount && live.state.location !== 'gps') {
+  if (isAccount && live.state.location === null) {
     return (
       <DemoFrame>
         <LocationGate

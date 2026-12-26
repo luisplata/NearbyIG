@@ -414,6 +414,13 @@ export type LiveState = {
    * `bogota → co`). `null` = todavía no se eligió ninguna.
    */
   zoneKey: string | null;
+  /**
+   * Zona real derivada de la presencia vigente (`PUT /presence` →
+   * `result.zoneKey`). `null` = sin zona (cuenta fuera de catálogo, sin
+   * presencia o aún no registrada). No confundir con `zoneKey` (zona demo de la
+   * sesión).
+   */
+  presenceZoneKey: string | null;
   /** Causa del sheet de zona. `null` = no hay nada que preguntar. */
   zonePrompt: ZonePromptCause | null;
   /**
@@ -485,6 +492,7 @@ export function emptyLiveState(): LiveState {
     session: null,
     location: null,
     zoneKey: null,
+    presenceZoneKey: null,
     zonePrompt: null,
     point: null,
     diagnostics: emptyDiagnostics(),

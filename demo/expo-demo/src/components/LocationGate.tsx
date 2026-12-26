@@ -13,8 +13,10 @@ import { LiveDebug } from './LiveDebug';
  *
  * La demo por slots conserva su selector de zona; una cuenta no: sin GPS no hay
  * radar, y el server rechaza `demoZoneKey` para sesiones con cuenta. El copy
- * explica el motivo concreto (permiso bloqueado, timeout, fuera de zona) porque
- * un "no hay ubicación" genérico no dice qué destrabar.
+ * explica el motivo concreto (permiso bloqueado, timeout, no disponible,
+ * unsupported/insecure) porque un "no hay ubicación" genérico no dice qué
+ * destrabar. No existe causa "fuera de zona" para una cuenta: cualquier GPS
+ * válido entra al radar.
  */
 export function LocationGate({
   reason,
@@ -107,8 +109,6 @@ function reasonText(reason: ZonePromptCause | null): string {
       return liveText('locationUnsupported');
     case 'insecure':
       return liveText('locationInsecure');
-    case 'outside-zone':
-      return liveText('locationOutside');
     default:
       return liveText('locationLead');
   }

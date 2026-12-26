@@ -69,6 +69,11 @@ const ACTIVITY: Record<ActivityZone, Record<ActivityBand, readonly DiscoveryCopy
   },
 };
 
+/** Zona con actividad curada, o null si no hay zona conocida (C1). */
+export function activityZoneFor(zoneKey: string | null | undefined): ActivityZone | null {
+  return zoneKey === 'cdmx' || zoneKey === 'bogota' ? zoneKey : null;
+}
+
 /**
  * Actividad típica de `zoneKey` a la hora `hour`. `zoneKey` nulo o fuera del
  * contrato cae en `cdmx`, el centro por defecto de la demo.
