@@ -265,9 +265,15 @@ export class PresenceService {
       });
     }
 
+    // El fallback (`fallbackRequired: true`) es sólo del flujo demo/invitado
+    // cuando el punto cae fuera de todo polígono. Una cuenta real fuera del
+    // catálogo queda con `zoneKey: null` pero sin fallback: no tiene selector
+    // de zona demo y su presencia se descubre con el punto guardado.
+    const fallbackRequired = row.zone_key === null && session.accountId == null;
+
     // Sin coordenadas en el log: sólo la proyección (región, zona, fallback).
     this.logger.log(
-      `presencia registrada region=${row.region_key} zone=${row.zone_key ?? 'none'} fallback=${row.zone_key === null} visibility=${row.visibility}`,
+      `presencia registrada region=${row.region_key} zone=${row.zone_key ?? 'none'} fallback=${fallbackRequired} visibility=${row.visibility}`,
     );
 
     return {
@@ -276,7 +282,7 @@ export class PresenceService {
       zoneKey: row.zone_key,
       online: true,
       visibility: row.visibility,
-      fallbackRequired: row.zone_key === null,
+      fallbackRequired,
     };
   }
 
@@ -404,13 +410,15 @@ export class PresenceService {
   /**
    * Punto privado → `zoneKey` derivada, o `null` si no cae en ninguna zona.
    *
-   * `ST_Covers` contra los polígonos **de la región de la sesión**. Si el punto
-   * cae en un polígono de la otra región (Bogotá desde una sesión `mx`), el
-   * filtro por región lo deja afuera y la respuesta es fallback: la sesión no
-   * cambia de región por mandar un punto, porque la región es parte de su
-   * identidad (JWT + fila de `sessions`) y mudarla en silencio dejaría a la
-   * misma sesión con dos presencias en dos regiones. Para cambiar de región se
-   * abre una sesión nueva.
+   * `ST_Covers` contra los polígonos **de la región de la sesión**. Una cuenta
+   * real ya se mudó antes a la región de su punto (`regionForPoint` +
+   * `moveAccountRegion`), así que acá deriva la zona de su región nueva. Una
+   * sesión demo/invitado no se muda: si el punto cae en un polígono de la otra
+   * región (Bogotá desde una sesión `mx`), el filtro por región lo deja afuera y
+   * la respuesta queda en `zoneKey: null` con `fallbackRequired: true` (fallback
+   * demo). En ambos casos la zona es `null` cuando el punto no cae en ninguna
+   * zona del catálogo; el fallback (`true`) lo decide `update()` según la sesión:
+   * sólo demo/invitado, nunca una cuenta real.
    *
    * `ST_MakePoint` toma (lng, lat): es el orden de las coordenadas en 4326 y el
    * mismo que usan los vértices posicionales del catálogo.
