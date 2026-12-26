@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { discoveryCopy } from '../src/screens/discoveryCopy';
 import {
+  activityZoneFor,
   bandForHour,
   bandLabelKey,
   typicalActivityFor,
@@ -22,6 +23,16 @@ describe('bandForHour', () => {
     expect(bandForHour(22)).toBe('evening');
     expect(bandForHour(23)).toBe('night');
     expect(bandForHour(0)).toBe('night');
+  });
+});
+
+describe('activityZoneFor', () => {
+  it('sólo devuelve zonas con actividad curada; sin zona conocida no cae a cdmx', () => {
+    expect(activityZoneFor('cdmx')).toBe('cdmx');
+    expect(activityZoneFor('bogota')).toBe('bogota');
+    expect(activityZoneFor(null)).toBeNull();
+    expect(activityZoneFor(undefined)).toBeNull();
+    expect(activityZoneFor('cancun')).toBeNull();
   });
 });
 

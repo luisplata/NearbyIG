@@ -30,6 +30,7 @@ import type { NavItem } from '../navigation/navItems';
 import { discoveryLayout, showsTypicalActivity } from './discoveryBody';
 import { ownCardFor } from './ownCard';
 import { discoveryText } from './discoveryCopy';
+import { activityZoneFor } from './typicalActivity';
 
 /**
  * Pantalla base: descubrimiento en lista o en la composición radar-sobre-mapa,
@@ -187,6 +188,14 @@ export function DiscoveryScreen() {
    * `showOnline` también es false en dataset, donde no hay red que culpar.
    */
   const body = discoveryLayout(state.view, profiles.length, filtered, live.offline);
+  /**
+   * La actividad típica usa la zona **real** de la presencia, no la demo de la
+   * sesión. Sin zona conocida (cuenta fuera del catálogo) no se muestra nada:
+   * no se cae a `cdmx`.
+   */
+  const activityZone = showsTypicalActivity(body)
+    ? activityZoneFor(live.state.presenceZoneKey)
+    : null;
 
   /**
    * El gesto y el botón del header comparten este camino: un solo "actualizar".
@@ -314,9 +323,9 @@ export function DiscoveryScreen() {
                           body === 'emptyOffline' ? 'emptyOffline' : 'emptyDensity',
                         )}
                       />
-                      {showsTypicalActivity(body) ? (
-                        <TypicalActivity zoneKey={live.state.zoneKey} />
-                      ) : null}
+                      {activityZone === null ? null : (
+                        <TypicalActivity zoneKey={activityZone} />
+                      )}
                     </>
                   )}
                 </>

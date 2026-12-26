@@ -80,6 +80,22 @@ describe('estado de la barra', () => {
     expect(zoneCauseText('outside-zone')).toMatch(/fuera de México y Colombia/i);
   });
 
+  it('el gate no promete "no disponible en tu zona" y conserva causeOutside para el sheet demo', () => {
+    expect(liveCopy.es).not.toHaveProperty('locationOutside');
+    expect(liveCopy.en).not.toHaveProperty('locationOutside');
+    for (const locale of ['es', 'en'] as const) {
+      for (const value of Object.values(liveCopy[locale])) {
+        expect(value, `${locale}: ${value}`).not.toMatch(
+          /no está disponible en tu zona|not available in your area/i,
+        );
+      }
+    }
+    // El sheet demo (`ZoneSheet`) sigue usando `causeOutside` vía `status.ts`.
+    expect(liveCopy.es.causeOutside).toBeTruthy();
+    expect(liveCopy.en.causeOutside).toBeTruthy();
+    expect(zoneCauseText('outside-zone')).toBe('Tu ubicación está fuera de México y Colombia.');
+  });
+
   it('la línea de sesión y el transporte sólo existen con sesión', () => {
     expect(liveSessionText(emptyLiveState())).toBeNull();
     expect(liveTransportText(emptyLiveState())).toBeNull();
