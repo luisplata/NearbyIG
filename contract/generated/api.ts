@@ -3,7 +3,7 @@
  *
  * Source: contract/openapi.yaml
  * Generator: openapi-typescript 7.13.0 (pinned exact in package.json)
- * Contract: x-contract-id aeacb4941814
+ * Contract: x-contract-id 7a94610c9f5e
  *
  * Type-only client: no runtime code and no imports. Regenerate with
  * `npm run contract:generate`. The drift gate is `npm run contract:generate:check`.
@@ -297,9 +297,12 @@ export interface paths {
          *     `GET /discovery` ni en el stream de los demás. Omitir `visibility` conserva
          *     la vigente: el heartbeat de posición no saca a nadie de ghost.
          *
-         *     Fuera de todo polígono no es un error: responde 200 con
-         *     `fallbackRequired: true` y `zoneKey: null`, y el cliente ofrece el selector
-         *     de zona demo. El fallback viaja en el body, no en un `Problem`.
+         *     Fuera de todo polígono no es un error: responde 200. Si la sesión es
+         *     demo/invitado, `fallbackRequired: true` con `zoneKey: null` y el cliente
+         *     ofrece el selector de zona demo. Si es una cuenta real, `zoneKey: null` con
+         *     `fallbackRequired: false`: no hay selector demo y la presencia queda en la
+         *     región de la sesión con el punto guardado. El fallback viaja en el body, no
+         *     en un `Problem`.
          *
          *     El punto no se guarda ni se repite: entra, se resuelve y se descarta. Un
          *     segundo `PUT` reemplaza la presencia anterior (no acumula).
@@ -1345,14 +1348,21 @@ export interface components {
          *     `regionKey` y `zoneKey` son lo que el server derivó del punto o de la
          *     `demoZoneKey`; el punto queda en el server y no se repite en ningún response.
          *
-         *     `fallbackRequired` es el fallback del flujo, no un error: `true` cuando el
-         *     punto cayó fuera de todo polígono del catálogo y el server no pudo derivar
-         *     zona. En ese caso la presencia queda en la región de la sesión con
-         *     `zoneKey: null` y el cliente muestra el selector de zona demo. Por eso el
+         *     `fallbackRequired` es el fallback del flujo demo, no un error: `true` sólo
+         *     cuando la sesión es demo/invitado y el punto cayó fuera de todo polígono del
+         *     catálogo. En ese caso la presencia queda en la región de la sesión con
+         *     `zoneKey: null` y el cliente ofrece el selector de zona demo. Por eso el
          *     fallback viaja acá y **no** en el `Problem` de un 422: no falló el pedido,
          *     falló la derivación, y el cliente tiene una acción concreta que ofrecer.
          *
-         *     Invariante: `zoneKey == null` si y sólo si `fallbackRequired == true`.
+         *     Una cuenta real fuera del catálogo también queda con `zoneKey: null` en su
+         *     región, pero recibe `fallbackRequired: false`: no tiene selector demo y su
+         *     presencia se descubre con el punto guardado. Por eso `zoneKey: null` ya no
+         *     implica `fallbackRequired: true`.
+         *
+         *     Invariantes: `fallbackRequired: true ⇒ zoneKey: null`; con
+         *     `fallbackRequired: false`, `zoneKey` puede ser una zona derivada o `null`
+         *     (cuenta fuera de catálogo).
          *
          *     `visibility` es la vigente después del `PUT`: `ghost` deja la sesión online
          *     pero fuera del descubrimiento y del stream de los demás, sin apagar la
@@ -1368,9 +1378,10 @@ export interface components {
             profileId: string;
             regionKey: components["schemas"]["RegionKey"];
             /**
-             * @description Zona derivada, o `null` cuando `fallbackRequired` es `true`. Nunca es
-             *     `null` con un punto válido: si el punto cayó adentro de un polígono, hay
-             *     zona.
+             * @description Zona derivada, o `null` cuando el punto no cae en ninguna zona del
+             *     catálogo. `null` es válido con `fallbackRequired: false` (cuenta real
+             *     fuera de catálogo) y con `fallbackRequired: true` (demo/invitado fuera de
+             *     zona).
              * @example cdmx
              */
             zoneKey: string | null;
@@ -1385,11 +1396,13 @@ export interface components {
             online: boolean;
             visibility: components["schemas"]["Visibility"];
             /**
-             * @description `true` = el punto no cae en ninguna zona del catálogo y el cliente tiene
-             *     que ofrecer el selector de zona. `false` = la zona se derivó.
+             * @description `true` = sesión demo/invitado con el punto fuera de toda zona del
+             *     catálogo: `zoneKey: null` y el cliente ofrece el selector de zona demo.
+             *     `false` = la presencia tiene zona derivada o es una cuenta real fuera del
+             *     catálogo (`zoneKey: null`, sin selector).
              */
             fallbackRequired: boolean;
-        } & (unknown & unknown);
+        } & unknown;
         /**
          * @description Filtros de `GET /discovery`, todos opcionales: sin filtros devuelve la región
          *     entera que cae dentro del radio. Se declara acá como objeto (para el cliente
@@ -3076,8 +3089,11 @@ export interface operations {
         };
         responses: {
             /**
-             * @description Presencia registrada. `zoneKey` es la zona derivada, o `null` con
-             *     `fallbackRequired: true` cuando el punto no cae en ninguna zona.
+             * @description Presencia registrada. `zoneKey` es la zona derivada, o `null` cuando el
+             *     punto no cae en ninguna zona del catálogo. `fallbackRequired` es `true`
+             *     sólo para demo/invitado fuera de zona (`zoneKey: null`); es `false` con
+             *     zona derivada o para una cuenta real fuera de catálogo
+             *     (`zoneKey: null`).
              */
             200: {
                 headers: {

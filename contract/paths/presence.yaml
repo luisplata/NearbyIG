@@ -37,9 +37,12 @@ presence:
       `GET /discovery` ni en el stream de los demás. Omitir `visibility` conserva
       la vigente: el heartbeat de posición no saca a nadie de ghost.
 
-      Fuera de todo polígono no es un error: responde 200 con
-      `fallbackRequired: true` y `zoneKey: null`, y el cliente ofrece el selector
-      de zona demo. El fallback viaja en el body, no en un `Problem`.
+      Fuera de todo polígono no es un error: responde 200. Si la sesión es
+      demo/invitado, `fallbackRequired: true` con `zoneKey: null` y el cliente
+      ofrece el selector de zona demo. Si es una cuenta real, `zoneKey: null` con
+      `fallbackRequired: false`: no hay selector demo y la presencia queda en la
+      región de la sesión con el punto guardado. El fallback viaja en el body, no
+      en un `Problem`.
 
       El punto no se guarda ni se repite: entra, se resuelve y se descarta. Un
       segundo `PUT` reemplaza la presencia anterior (no acumula).
@@ -61,8 +64,11 @@ presence:
     responses:
       '200':
         description: |
-          Presencia registrada. `zoneKey` es la zona derivada, o `null` con
-          `fallbackRequired: true` cuando el punto no cae en ninguna zona.
+          Presencia registrada. `zoneKey` es la zona derivada, o `null` cuando el
+          punto no cae en ninguna zona del catálogo. `fallbackRequired` es `true`
+          sólo para demo/invitado fuera de zona (`zoneKey: null`); es `false` con
+          zona derivada o para una cuenta real fuera de catálogo
+          (`zoneKey: null`).
         content:
           application/json:
             schema:
