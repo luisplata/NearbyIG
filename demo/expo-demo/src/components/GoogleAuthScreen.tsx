@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Image, Platform, StyleSheet, Text, View } from 'react-native';
 
 import { fmt } from '../generated/copy';
+import { demoEnabled } from '../live/demoFlag';
 import { liveText } from '../live/liveCopy';
 import { GOOGLE_IDENTITY_SCRIPT } from '../live/googleIdentity';
 import { signInWithGoogle } from '../live/googleSignIn';
@@ -141,9 +142,13 @@ export function GoogleAuthScreen({
         {busy ? <Text style={styles.busy}>{liveText('authConnecting')}</Text> : null}
         {error === null ? null : <Text style={styles.error}>{error}</Text>}
 
-        <View style={styles.divider} />
-        <Button label={liveText('authDemo')} variant="outline" fullWidth onPress={onDemo} />
-        <Text style={styles.demoHint}>{liveText('authDemoHint')}</Text>
+        {demoEnabled() ? (
+          <>
+            <View style={styles.divider} />
+            <Button label={liveText('authDemo')} variant="outline" fullWidth onPress={onDemo} />
+            <Text style={styles.demoHint}>{liveText('authDemoHint')}</Text>
+          </>
+        ) : null}
       </View>
     </View>
   );

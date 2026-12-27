@@ -102,6 +102,22 @@ test('la única API horneable es el origen canónico de producción', () => {
   assert.ok(source.includes('trycloudflare'), 'el check de host de túnel no debe desaparecer');
 });
 
+test('el release de Play apaga el modo demo y la web conserva el suyo', () => {
+  // El .aab (y el apk de sideload que sale del mismo job) no ofrecen "Entrar
+  // como demo": el release de Play abre sólo con cuenta Google. La demo web la
+  // sigue teniendo porque `web-vps.yml` no define la variable.
+  assert.match(
+    source,
+    /^ {2}EXPO_PUBLIC_DEMO_ENABLED: 'false'$/m,
+    'android-release.yml debe exportar EXPO_PUBLIC_DEMO_ENABLED=false a nivel env',
+  );
+  const web = readFileSync(join(WORKFLOWS, 'web-vps.yml'), 'utf8');
+  assert.ok(
+    !web.includes('EXPO_PUBLIC_DEMO_ENABLED'),
+    'web-vps.yml no debe apagar el demo: la web lo conserva',
+  );
+});
+
 test('el .aab sale con las 4 ABIs de gradle.properties', () => {
   // El `.aab` no recorta ABIs; el APK de sideload (paso aparte) sí puede ser
   // arm64-only. Por eso el chequeo apunta a la línea del bundle, no al archivo.
