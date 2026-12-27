@@ -51,6 +51,9 @@ permissions:
 env:
   EXPO_PUBLIC_API_URL: https://api.nearbyig.tech
   EXPO_PUBLIC_GOOGLE_CLIENT_ID: ${{ vars.NEARBYIG_GOOGLE_CLIENT_ID }}
+  # El release de Play no ofrece modo demo: sólo cuenta Google. Web y builds
+  # locales no definen la variable y conservan el botón "Entrar como demo".
+  EXPO_PUBLIC_DEMO_ENABLED: 'false'
 
 # Un solo release a la vez: dos runs paralelos calcularían el mismo versionCode
 # desde el mismo `ls-remote` y el segundo chocaría contra el tag del primero.
