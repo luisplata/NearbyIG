@@ -188,7 +188,20 @@ lo que instala el tester** y no se puede deshacer.
 | `.aab` malo en el track interno | En Console, despublicar el release del track. El `versionCode` **queda quemado**: se avanza con un bump, no se reusa. |
 | Job falló después de compilar | No hay nada que revertir en Play: sin upload no hay release. El versionCode del `.aab` descartado tampoco se reusa. |
 
-## 10. Lo que este release NO hace
+## 10. Estándares de seguridad infantil (Play Console)
+
+En **App content → Estándares de la seguridad de los niños**:
+
+| Campo | Valor |
+|---|---|
+| URL de los estándares de seguridad | `https://nearbyig.tech/seguridad-infantil/` |
+| Contacto | `oxrr@hotmail.com` (contacto de desarrollador de la cuenta) |
+
+La página es estática (no es PDF), se sirve desde `demo/landing/seguridad-infantil/` y se
+publica con el deploy de `web-vps.yml` en cada push a `main`. Enlaza el reporte in-app y el
+correo de contacto, y describe el proceso frente a CSAE/CSAM.
+
+## 11. Lo que este release NO hace
 
 - **Hornea una sola API: el origen canónico.** `EXPO_PUBLIC_API_URL` vale
   `https://api.nearbyig.tech` a nivel workflow y no se puede pisar por paso; el

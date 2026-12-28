@@ -86,6 +86,38 @@ test('la landing sólo usa variables generadas desde design-tokens.json', () => 
   }
 });
 
+test('los estándares de seguridad infantil son públicos, completos y enlazados desde las páginas legales', () => {
+  const html = landingFile('seguridad-infantil/index.html');
+
+  assert.match(html, /<html lang="es">/);
+  assert.match(html, /<title>[^<]*seguridad infantil/i);
+
+  // La política de Play exige una página accesible y no editable (nada de PDF)
+  // que mencione CSAE/CSAM, el compromiso, el proceso y un contacto designado.
+  for (const term of ['CSAE', 'CSAM', 'tolerancia cero', '18 años', 'NCMEC', 'oxrr@hotmail.com']) {
+    assert.ok(html.includes(term), `la página de seguridad infantil no menciona: ${term}`);
+  }
+  assert.ok(html.includes('mailto:oxrr@hotmail.com'), 'falta el enlace mailto del contacto');
+  assert.ok(html.includes('Nearby Social Club'), 'la página debe nombrar al desarrollador');
+
+  // Estática y autocontenida: sólo enlaces relativos o mailto, sin recursos externos.
+  for (const match of html.matchAll(/\b(?:src|href)\s*=\s*["']([^"']+)["']/gi)) {
+    const target = match[1].trim();
+    assert.ok(
+      target.startsWith('mailto:') || target.startsWith('#') || !/^(?:https?:)?\/\//i.test(target),
+      `la página de seguridad infantil enlaza un recurso externo: ${target}`,
+    );
+  }
+
+  assert.ok(landingFile('index.html').includes('href="./seguridad-infantil/"'));
+  for (const page of ['privacidad/index.html', 'terminos/index.html', 'eliminar-cuenta/index.html']) {
+    assert.ok(
+      landingFile(page).includes('href="../seguridad-infantil/"'),
+      `${page} debe enlazar la página de seguridad infantil`,
+    );
+  }
+});
+
 test('la landing no pide nada a dominios externos', () => {
   // Sólo importan los canales que disparan un request: src, href, url(...) y
   // @import. Un xmlns es un identificador XML, no una URL que se descargue, y una

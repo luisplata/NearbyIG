@@ -56,6 +56,10 @@ URLs vivas (sitio de proyecto):
 | `https://luisplata.github.io/NearbyIG/privacidad/` | política de privacidad |
 | `https://luisplata.github.io/NearbyIG/terminos/` | términos |
 | `https://luisplata.github.io/NearbyIG/eliminar-cuenta/` | baja de cuenta |
+| `https://luisplata.github.io/NearbyIG/seguridad-infantil/` | estándares de seguridad infantil (CSAE/CSAM) |
+
+La URL pública de los estándares de seguridad infantil para Play Console es
+`https://nearbyig.tech/seguridad-infantil/` (la publica `web-vps.yml`).
 
 La app **no** está acá: el botón “Abrir la app” navega a
 `https://nearbyig.tech/expo/` (la copia de Pages reescribe el `./expo/` de la fuente).
@@ -63,7 +67,7 @@ El doc del contrato está en `https://nearbyig.tech/contract/`.
 
 Checklist de aceptación:
 
-1. Las cuatro rutas responden 200 y refrescan sin 404 (son directorios con `index.html`).
+1. Las cinco rutas responden 200 y refrescan sin 404 (son directorios con `index.html`).
 2. La landing muestra `datasetId` y `schemaVersion`; “Acerca de” de la demo muestra
    **los mismos** valores.
 3. “Abrir la app” lleva a `nearbyig.tech/expo/` y no a un 404 bajo `/NearbyIG/`.
